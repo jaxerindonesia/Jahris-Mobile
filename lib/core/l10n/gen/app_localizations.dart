@@ -572,6 +572,60 @@ abstract class AppLocalizations {
   /// **'Libur berikutnya: {name}'**
   String dashboardNextHoliday(String name);
 
+  /// No description provided for @dashboardCheckOut.
+  ///
+  /// In id, this message translates to:
+  /// **'Check Out'**
+  String get dashboardCheckOut;
+
+  /// No description provided for @dashboardBreakStart.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai Istirahat'**
+  String get dashboardBreakStart;
+
+  /// No description provided for @dashboardBreakEnd.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai Istirahat'**
+  String get dashboardBreakEnd;
+
+  /// No description provided for @dashboardAttendanceDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get dashboardAttendanceDone;
+
+  /// No description provided for @dashboardAttendanceDoneHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Absensi hari ini sudah lengkap'**
+  String get dashboardAttendanceDoneHint;
+
+  /// No description provided for @dashboardProcessing.
+  ///
+  /// In id, this message translates to:
+  /// **'Memproses...'**
+  String get dashboardProcessing;
+
+  /// No description provided for @dashboardShiftHours.
+  ///
+  /// In id, this message translates to:
+  /// **'Jam Kerja · {start} – {end}'**
+  String dashboardShiftHours(String start, String end);
+
+  /// No description provided for @dashboardLocationUnknown.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabang belum diatur'**
+  String get dashboardLocationUnknown;
+
+  /// No description provided for @dashboardHoursMinutes.
+  ///
+  /// In id, this message translates to:
+  /// **'{hours}j {minutes}m'**
+  String dashboardHoursMinutes(String hours, String minutes);
+
   /// No description provided for @dashboardMyRequests.
   ///
   /// In id, this message translates to:
@@ -737,8 +791,68 @@ abstract class AppLocalizations {
   /// No description provided for @loginResetSent.
   ///
   /// In id, this message translates to:
-  /// **'Petunjuk reset password telah dikirim.'**
+  /// **'Jika email terdaftar, kode reset telah dikirim.'**
   String get loginResetSent;
+
+  /// No description provided for @loginResetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Reset Password'**
+  String get loginResetTitle;
+
+  /// No description provided for @loginResetHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan 6 digit kode dari email (berlaku 15 menit) dan password baru Anda.'**
+  String get loginResetHint;
+
+  /// No description provided for @loginResetCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode dari email'**
+  String get loginResetCode;
+
+  /// No description provided for @loginResetNewPassword.
+  ///
+  /// In id, this message translates to:
+  /// **'Password baru'**
+  String get loginResetNewPassword;
+
+  /// No description provided for @loginResetPasswordRule.
+  ///
+  /// In id, this message translates to:
+  /// **'Minimal 8 karakter, huruf besar, huruf kecil, angka, dan karakter khusus.'**
+  String get loginResetPasswordRule;
+
+  /// No description provided for @loginResetConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Konfirmasi password baru'**
+  String get loginResetConfirm;
+
+  /// No description provided for @loginResetSubmit.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Password'**
+  String get loginResetSubmit;
+
+  /// No description provided for @loginResetDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Password berhasil direset. Silakan login.'**
+  String get loginResetDone;
+
+  /// No description provided for @loginShowPassword.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan password'**
+  String get loginShowPassword;
+
+  /// No description provided for @loginHidePassword.
+  ///
+  /// In id, this message translates to:
+  /// **'Sembunyikan password'**
+  String get loginHidePassword;
 
   /// No description provided for @forcePasswordTitle.
   ///
@@ -1085,7 +1199,7 @@ abstract class AppLocalizations {
   /// No description provided for @taskSavedReady.
   ///
   /// In id, this message translates to:
-  /// **'Tugas baru siap disimpan.'**
+  /// **'Tugas berhasil dibuat.'**
   String get taskSavedReady;
 
   /// No description provided for @taskSearch.
@@ -1441,6 +1555,138 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tambah komentar'**
   String get taskAddComment;
+
+  /// No description provided for @taskDepartment.
+  ///
+  /// In id, this message translates to:
+  /// **'Departemen'**
+  String get taskDepartment;
+
+  /// No description provided for @taskDepartmentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih departemen'**
+  String get taskDepartmentHint;
+
+  /// No description provided for @taskDepartmentEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada departemen tugas yang bisa dipilih.'**
+  String get taskDepartmentEmpty;
+
+  /// No description provided for @taskDepartmentError.
+  ///
+  /// In id, this message translates to:
+  /// **'Departemen gagal dimuat. Ketuk untuk coba lagi.'**
+  String get taskDepartmentError;
+
+  /// No description provided for @taskTargetList.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk ke list {name}'**
+  String taskTargetList(Object name);
+
+  /// No description provided for @taskStartDate.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal mulai'**
+  String get taskStartDate;
+
+  /// No description provided for @taskList.
+  ///
+  /// In id, this message translates to:
+  /// **'List'**
+  String get taskList;
+
+  /// No description provided for @taskMembers.
+  ///
+  /// In id, this message translates to:
+  /// **'Anggota'**
+  String get taskMembers;
+
+  /// No description provided for @taskCategories.
+  ///
+  /// In id, this message translates to:
+  /// **'Kategori'**
+  String get taskCategories;
+
+  /// No description provided for @taskNoMembers.
+  ///
+  /// In id, this message translates to:
+  /// **'Departemen ini belum punya anggota.'**
+  String get taskNoMembers;
+
+  /// No description provided for @taskNoCategories.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada kategori.'**
+  String get taskNoCategories;
+
+  /// No description provided for @taskAttachmentsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Attachment'**
+  String get taskAttachmentsTitle;
+
+  /// No description provided for @taskNoAttachments.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada attachment.'**
+  String get taskNoAttachments;
+
+  /// No description provided for @taskUploadFile.
+  ///
+  /// In id, this message translates to:
+  /// **'Upload File'**
+  String get taskUploadFile;
+
+  /// No description provided for @taskAddLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah Link'**
+  String get taskAddLink;
+
+  /// No description provided for @taskLinkName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama link'**
+  String get taskLinkName;
+
+  /// No description provided for @taskLinkUrl.
+  ///
+  /// In id, this message translates to:
+  /// **'URL (https://...)'**
+  String get taskLinkUrl;
+
+  /// No description provided for @taskPriorityUrgent.
+  ///
+  /// In id, this message translates to:
+  /// **'Urgent'**
+  String get taskPriorityUrgent;
+
+  /// No description provided for @taskDueBeforeStart.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal jatuh tempo tidak boleh sebelum tanggal mulai.'**
+  String get taskDueBeforeStart;
+
+  /// No description provided for @taskCancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get taskCancel;
+
+  /// No description provided for @taskAddAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah'**
+  String get taskAddAction;
+
+  /// No description provided for @taskOpenFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Attachment tidak dapat dibuka.'**
+  String get taskOpenFailed;
 }
 
 class _AppLocalizationsDelegate

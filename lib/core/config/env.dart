@@ -25,13 +25,31 @@ abstract final class Env {
 
   static const useMock = bool.fromEnvironment('USE_MOCK', defaultValue: false);
 
-  static const holidayApiBaseUrl = String.fromEnvironment(
-    'HOLIDAY_API_BASE_URL',
-    defaultValue: 'https://date.nager.at/api/v3',
-  );
-
   static const mockFaceVerifyResult = String.fromEnvironment(
     'MOCK_FACE_VERIFY',
     defaultValue: 'success',
+  );
+
+  // Firebase (push notification). Diisi lewat --dart-define atau
+  // --dart-define-from-file=firebase.json; kosong = push nonaktif.
+  // Nilai diambil dari google-services.json / GoogleService-Info.plist.
+  static const firebaseProjectId = String.fromEnvironment(
+    'FIREBASE_PROJECT_ID',
+  );
+  static const firebaseSenderId = String.fromEnvironment(
+    'FIREBASE_MESSAGING_SENDER_ID',
+  );
+  static const firebaseAndroidApiKey = String.fromEnvironment(
+    'FIREBASE_ANDROID_API_KEY',
+  );
+  static const firebaseAndroidAppId = String.fromEnvironment(
+    'FIREBASE_ANDROID_APP_ID',
+  );
+  static const firebaseIosApiKey = String.fromEnvironment(
+    'FIREBASE_IOS_API_KEY',
+  );
+  static const firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
+  static const firebaseIosBundleId = String.fromEnvironment(
+    'FIREBASE_IOS_BUNDLE_ID',
   );
 }

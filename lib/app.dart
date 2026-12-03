@@ -6,19 +6,66 @@ import 'core/l10n/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/widgets/app_snackbar.dart';
+import 'modules/auth/model.dart';
+import 'modules/auth/provider.dart';
+import 'modules/notification/provider.dart';
 
-class JahrisApp extends ConsumerWidget {
+class JahrisApp extends ConsumerStatefulWidget {
   const JahrisApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<JahrisApp> createState() => _JahrisAppState();
+}
+
+class _JahrisAppState extends ConsumerState<JahrisApp> {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Sesi yang dipulihkan saat app dibuka juga perlu mendaftarkan push.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(authProvider).status == AuthStatus.authenticated) {
+        ref.read(pushProvider.notifier).attach();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
 
+    ref.listen<AuthStatus>(authProvider.select((state) => state.status), (
+      previous,
+      next,
+    ) {
+      if (next == AuthStatus.authenticated &&
+          previous != AuthStatus.authenticated) {
+        ref.read(pushProvider.notifier).attach();
+      }
+    });
+    ref.listen<PushState>(pushProvider, (_, next) {
+      final route = next.pendingRoute;
+      if (route != null &&
+          ref.read(authProvider).status == AuthStatus.authenticated) {
+        ref.read(pushProvider.notifier).consumeRoute();
+        router.push(route);
+      }
+      final message = next.foregroundMessage;
+      final messengerContext = _messengerKey.currentContext;
+      if (message != null && messengerContext != null) {
+        ref.read(pushProvider.notifier).consumeMessage();
+        showAppSnackBar(messengerContext, message);
+      }
+    });
+
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'JAHRIS',
+      scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,

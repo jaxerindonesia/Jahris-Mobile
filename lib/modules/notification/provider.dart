@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
@@ -11,6 +14,136 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
   if (Env.useMock) return MockNotificationService();
   return ApiNotificationService(ref.watch(dioProvider));
 });
+
+final pushServiceProvider = Provider<PushService>((_) => const PushService());
+
+/// Status push notification perangkat ini.
+class PushState {
+  const PushState({
+    this.registered = false,
+    this.token,
+    this.pendingRoute,
+    this.foregroundMessage,
+  });
+
+  final bool registered;
+  final String? token;
+
+  /// Rute dari notifikasi yang diketuk; dibuka oleh router lalu dikosongkan.
+  final String? pendingRoute;
+
+  /// Judul + isi push yang masuk saat aplikasi terbuka (untuk snackbar).
+  final String? foregroundMessage;
+
+  PushState copyWith({
+    bool? registered,
+    String? token,
+    String? pendingRoute,
+    bool clearRoute = false,
+    String? foregroundMessage,
+    bool clearMessage = false,
+  }) => PushState(
+    registered: registered ?? this.registered,
+    token: token ?? this.token,
+    pendingRoute: clearRoute ? null : pendingRoute ?? this.pendingRoute,
+    foregroundMessage: clearMessage
+        ? null
+        : foregroundMessage ?? this.foregroundMessage,
+  );
+}
+
+final pushProvider = NotifierProvider<PushController, PushState>(
+  PushController.new,
+);
+
+/// Mengelola token FCM: daftar ke backend saat login, hapus saat logout,
+/// dan meneruskan ketukan notifikasi ke router.
+class PushController extends Notifier<PushState> {
+  final List<StreamSubscription<Object?>> _subscriptions = [];
+
+  @override
+  PushState build() {
+    ref.onDispose(_cancel);
+    return const PushState();
+  }
+
+  /// Dipanggil saat pengguna berhasil login.
+  Future<void> attach() async {
+    final push = ref.read(pushServiceProvider);
+    if (!push.isAvailable || _subscriptions.isNotEmpty) return;
+    _subscriptions
+      ..add(push.onToken.listen(_registerToken))
+      ..add(push.onForegroundMessage.listen(_onForeground))
+      ..add(push.onMessageOpened.listen(_openFromMessage));
+    try {
+      final initial = await push.initialMessage();
+      if (initial != null) _openFromMessage(initial);
+      await push.register();
+    } on Exception catch (error) {
+      debugPrint('Registrasi push gagal: $error');
+    }
+  }
+
+  /// Dipanggil sebelum logout (sesi masih valid untuk DELETE /devices).
+  Future<void> detach() async {
+    final token = state.token;
+    _cancel();
+    state = const PushState();
+    if (token == null) return;
+    try {
+      await ref.read(notificationServiceProvider).unregisterDevice(token);
+      await ref.read(pushServiceProvider).unregister();
+    } on Exception catch (error) {
+      debugPrint('Hapus token push gagal: $error');
+    }
+  }
+
+  void consumeRoute() => state = state.copyWith(clearRoute: true);
+
+  void consumeMessage() => state = state.copyWith(clearMessage: true);
+
+  Future<void> _registerToken(String token) async {
+    try {
+      await ref
+          .read(notificationServiceProvider)
+          .registerDevice(
+            token: token,
+            platform: Platform.isIOS ? 'ios' : 'android',
+          );
+      state = state.copyWith(registered: true, token: token);
+    } on Exception catch (error) {
+      debugPrint('POST /devices gagal: $error');
+    }
+  }
+
+  void _onForeground(RemoteMessage message) {
+    ref.invalidate(notificationProvider);
+    final title = message.notification?.title;
+    final body = message.notification?.body;
+    if (title == null && body == null) return;
+    state = state.copyWith(
+      foregroundMessage: [title, body].whereType<String>().join(' — '),
+    );
+  }
+
+  void _openFromMessage(RemoteMessage message) {
+    ref.invalidate(notificationProvider);
+    final route = message.data['route'];
+    state = state.copyWith(
+      pendingRoute: route is String && route.startsWith('/')
+          ? route
+          : '/notifications',
+    );
+  }
+
+  void _cancel() {
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
+  }
+}
+
 final notificationProvider =
     AsyncNotifierProvider<NotificationController, NotificationState>(
       NotificationController.new,
@@ -23,26 +156,13 @@ class NotificationController extends AsyncNotifier<NotificationState> {
     final page = await ref
         .read(notificationServiceProvider)
         .list(limit: _limit);
-    // TODO-FIREBASE: ganti token stub dengan FirebaseMessaging.instance.getToken().
-    final token = Env.useMock
-        ? 'mock-fcm-token'
-        : const String.fromEnvironment('FCM_TOKEN', defaultValue: '');
-    var registered = false;
-    if (token.isNotEmpty) {
-      await ref
-          .read(notificationServiceProvider)
-          .registerDevice(
-            token: token,
-            platform: Platform.isIOS ? 'ios' : 'android',
-          );
-      registered = true;
-    }
     return NotificationState(
       items: page.items,
       page: page.page,
       total: page.total,
       hasMore: page.hasMore,
-      deviceRegistered: registered,
+      deviceRegistered:
+          Env.useMock || ref.watch(pushProvider.select((s) => s.registered)),
     );
   }
 

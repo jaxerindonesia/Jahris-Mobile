@@ -254,6 +254,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dashboardCheckOut => 'Check Out';
+
+  @override
+  String get dashboardBreakStart => 'Start Break';
+
+  @override
+  String get dashboardBreakEnd => 'End Break';
+
+  @override
+  String get dashboardAttendanceDone => 'Done';
+
+  @override
+  String get dashboardAttendanceDoneHint => 'Today\'s attendance is complete';
+
+  @override
+  String get dashboardProcessing => 'Processing...';
+
+  @override
+  String dashboardShiftHours(String start, String end) {
+    return 'Work Hours · $start – $end';
+  }
+
+  @override
+  String get dashboardLocationUnknown => 'Branch not set';
+
+  @override
+  String dashboardHoursMinutes(String hours, String minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
   String get dashboardMyRequests => 'My Requests';
 
   @override
@@ -339,7 +370,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get loginResetSent => 'Password reset instructions have been sent.';
+  String get loginResetSent =>
+      'If the email is registered, a reset code has been sent.';
+
+  @override
+  String get loginResetTitle => 'Reset Password';
+
+  @override
+  String get loginResetHint =>
+      'Enter the 6-digit code from your email (valid for 15 minutes) and your new password.';
+
+  @override
+  String get loginResetCode => 'Code from email';
+
+  @override
+  String get loginResetNewPassword => 'New password';
+
+  @override
+  String get loginResetPasswordRule =>
+      'At least 8 characters with upper case, lower case, a number and a symbol.';
+
+  @override
+  String get loginResetConfirm => 'Confirm new password';
+
+  @override
+  String get loginResetSubmit => 'Save Password';
+
+  @override
+  String get loginResetDone => 'Password reset. Please sign in.';
+
+  @override
+  String get loginShowPassword => 'Show password';
+
+  @override
+  String get loginHidePassword => 'Hide password';
 
   @override
   String get forcePasswordTitle => 'Change Password';
@@ -526,7 +590,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskLoadError => 'Failed to load tasks.';
 
   @override
-  String get taskSavedReady => 'New task is ready to save.';
+  String get taskSavedReady => 'Task created successfully.';
 
   @override
   String get taskSearch => 'Search tasks';
@@ -726,4 +790,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskAddComment => 'Add a comment';
+
+  @override
+  String get taskDepartment => 'Department';
+
+  @override
+  String get taskDepartmentHint => 'Select department';
+
+  @override
+  String get taskDepartmentEmpty => 'No task department available.';
+
+  @override
+  String get taskDepartmentError => 'Failed to load departments. Tap to retry.';
+
+  @override
+  String taskTargetList(Object name) {
+    return 'Goes to list $name';
+  }
+
+  @override
+  String get taskStartDate => 'Start date';
+
+  @override
+  String get taskList => 'List';
+
+  @override
+  String get taskMembers => 'Members';
+
+  @override
+  String get taskCategories => 'Categories';
+
+  @override
+  String get taskNoMembers => 'This department has no members yet.';
+
+  @override
+  String get taskNoCategories => 'No categories yet.';
+
+  @override
+  String get taskAttachmentsTitle => 'Attachments';
+
+  @override
+  String get taskNoAttachments => 'No attachments yet.';
+
+  @override
+  String get taskUploadFile => 'Upload file';
+
+  @override
+  String get taskAddLink => 'Add link';
+
+  @override
+  String get taskLinkName => 'Link name';
+
+  @override
+  String get taskLinkUrl => 'URL (https://...)';
+
+  @override
+  String get taskPriorityUrgent => 'Urgent';
+
+  @override
+  String get taskDueBeforeStart => 'Due date cannot be before the start date.';
+
+  @override
+  String get taskCancel => 'Cancel';
+
+  @override
+  String get taskAddAction => 'Add';
+
+  @override
+  String get taskOpenFailed => 'Attachment cannot be opened.';
 }

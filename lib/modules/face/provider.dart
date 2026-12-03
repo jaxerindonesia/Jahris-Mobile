@@ -48,11 +48,11 @@ class FaceController extends Notifier<FaceFlowState> {
   );
 
   CameraController? _cameraController;
+  int _session = 0;
   CameraDescription? _camera;
   bool _processingFrame = false;
   DateTime _lastFrameAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime? _blinkStepStartedAt;
-  DateTime? _poseStableSince;
   bool _eyesWereOpen = false;
   bool _autoCapturePending = false;
   double? _centerYaw;
@@ -69,6 +69,9 @@ class FaceController extends Notifier<FaceFlowState> {
     return const FaceFlowState();
   }
 
+  /// Membuka sesi kamera baru; nilai sesi dipakai widget untuk dispose aman.
+  int beginSession() => ++_session;
+
   Future<void> initialize(FaceFlowArgs args) async {
     if (state.args?.employeeId == args.employeeId &&
         state.args?.mode == args.mode &&
@@ -80,7 +83,7 @@ class FaceController extends Notifier<FaceFlowState> {
     state = FaceFlowState(
       args: args,
       isProcessing: true,
-      requiredCaptures: args.mode == FaceFlowMode.enroll ? 3 : 4,
+      requiredCaptures: 3,
       mockVerifyMode: Env.mockFaceVerifyResult.toLowerCase() == 'failure'
           ? MockFaceVerifyMode.gagal
           : MockFaceVerifyMode.sukses,
@@ -269,12 +272,25 @@ class FaceController extends Notifier<FaceFlowState> {
     state = state.copyWith(mockVerifyMode: mode);
   }
 
+  /// Hanya menutup kamera bila [session] masih sesi aktif, sehingga widget
+  /// lama yang di-dispose tidak mematikan kamera milik layar baru.
+  Future<void> disposeCameraFor(int session) async {
+    if (session != _session) return;
+    // Ditunda agar tidak mengubah state provider di dalam widget dispose().
+    await Future<void>.delayed(Duration.zero);
+    if (session != _session) return;
+    await disposeCamera();
+  }
+
   Future<void> disposeCamera() async {
     final controller = _cameraController;
     _cameraController = null;
     _camera = null;
     _processingFrame = false;
     _resetLivenessTracking();
+    if (state.isCameraReady) {
+      state = state.copyWith(isCameraReady: false);
+    }
     if (controller != null) {
       if (controller.value.isStreamingImages) {
         await controller.stopImageStream();
@@ -298,7 +314,7 @@ class FaceController extends Notifier<FaceFlowState> {
   Future<void> _processCameraImage(CameraImage image) async {
     final now = DateTime.now();
     if (_processingFrame ||
-        now.difference(_lastFrameAt) < const Duration(milliseconds: 320)) {
+        now.difference(_lastFrameAt) < const Duration(milliseconds: 200)) {
       return;
     }
     _processingFrame = true;
@@ -315,7 +331,6 @@ class FaceController extends Notifier<FaceFlowState> {
         errorMessage = 'Pastikan hanya satu wajah berada di dalam bingkai.';
       } else if (faces.isEmpty) {
         nextStep = FaceLivenessStep.hadapkanWajah;
-        _poseStableSince = null;
       } else {
         final face = faces.single;
         if (state.args?.mode == FaceFlowMode.verify) {
@@ -383,21 +398,11 @@ class FaceController extends Notifier<FaceFlowState> {
     required DateTime now,
   }) {
     if (!poseMatches || state.isProcessing || _autoCapturePending) {
-      if (!poseMatches) _poseStableSince = null;
       return;
     }
-    _poseStableSince ??= now;
-    if (now.difference(_poseStableSince!) < const Duration(milliseconds: 180)) {
-      return;
-    }
+    // Langsung ambil begitu pose cocok; pencocokan wajah dilakukan API.
     _autoCapturePending = true;
-    _poseStableSince = null;
-    unawaited(
-      Future<void>.delayed(
-        const Duration(milliseconds: 120),
-        () => _captureVerificationFrame(yaw),
-      ),
-    );
+    unawaited(_captureVerificationFrame(yaw));
   }
 
   Future<void> _captureVerificationFrame(double yaw) async {
@@ -422,25 +427,10 @@ class FaceController extends Notifier<FaceFlowState> {
       }
       final file = await controller.takePicture();
       capturedPath = file.path;
-      final quality = await compute(_inspectCapturedImage, file.path);
-      if (!quality.lightingEnough || !quality.sharpEnough) {
-        await _deleteFile(file.path);
-        capturedPath = null;
-        state = state.copyWith(
-          isProcessing: false,
-          lightingEnough: quality.lightingEnough,
-          sharpEnough: quality.sharpEnough,
-          errorMessage: !quality.lightingEnough
-              ? 'Pencahayaan belum cukup. Pindah ke tempat yang lebih terang.'
-              : 'Gambar buram. Tahan ponsel sebentar lalu ikuti arah lagi.',
-        );
-        return;
-      }
-
+      // Kualitas sudah dicek dari preview; penilaian akhir dilakukan API.
       _facePhotos.add(file.path);
       capturedPath = null;
-      if (capturedPose == FaceAutoCapturePose.tengahPertama ||
-          capturedPose == FaceAutoCapturePose.tengahKedua) {
+      if (capturedPose == FaceAutoCapturePose.tengahPertama) {
         _centerYaw = yaw;
       }
       if (capturedPose == FaceAutoCapturePose.tengokKanan) {
@@ -466,7 +456,9 @@ class FaceController extends Notifier<FaceFlowState> {
           .read(faceServiceProvider)
           .verify(
             employeeId: args.employeeId,
-            photoPaths: _facePhotos,
+            // Kontrak backend: 2 frame lurus + 2 frame tengok. Frame lurus
+            // dipakai dua kali agar pengguna cukup tengok kanan dan kiri.
+            photoPaths: [_facePhotos.first, ..._facePhotos],
             latitude: args.latitude ?? 0,
             longitude: args.longitude ?? 0,
             mode: args.verifyMode,
@@ -503,7 +495,6 @@ class FaceController extends Notifier<FaceFlowState> {
         await _deleteEnrollmentPhotos();
       }
       _autoCapturePending = false;
-      _poseStableSince = null;
       if (state.result == null && _cameraController != null) {
         if (clearPhotos) {
           state = state.copyWith(
@@ -589,7 +580,6 @@ class FaceController extends Notifier<FaceFlowState> {
   void _resetLivenessTracking() {
     _blinkStepStartedAt = null;
     _eyesWereOpen = false;
-    _poseStableSince = null;
     _autoCapturePending = false;
     _centerYaw = null;
     _firstTurnSign = null;

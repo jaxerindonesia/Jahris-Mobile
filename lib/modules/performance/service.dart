@@ -5,12 +5,26 @@ import '../../core/network/api_response.dart';
 import 'model.dart';
 
 abstract interface class PerformanceService {
+  /// [status] berisi kode rating (excellent/good/fair/poor) → query `score`.
   Future<PerformancePage> list({
     int page = 1,
     int limit = 10,
     String? query,
     String? status,
   });
+
+  /// GET /performances/:id, termasuk `kpiBreakdown`.
+  Future<PerformanceRecord> detail(String id);
+
+  /// POST /performances — skor KPI dihitung otomatis oleh server.
+  Future<void> create({
+    required String userId,
+    required String period,
+    required String evaluatedBy,
+    String? notes,
+  });
+
+  Future<void> delete(String id);
 }
 
 class ApiPerformanceService implements PerformanceService {
@@ -30,7 +44,7 @@ class ApiPerformanceService implements PerformanceService {
         'page': page,
         'limit': limit,
         if (query != null && query.isNotEmpty) 'search': query,
-        if (status != null && status.isNotEmpty) 'status': status,
+        if (status != null && status.isNotEmpty) 'score': status,
       },
     );
     final rows = apiList(response.data, collectionKeys: const ['performances']);
@@ -47,10 +61,66 @@ class ApiPerformanceService implements PerformanceService {
       hasMore: meta.hasMore,
     );
   }
+
+  @override
+  Future<PerformanceRecord> detail(String id) async {
+    final response = await _dio.get<dynamic>(ApiEndpoints.performance(id));
+    return PerformanceRecord.fromJson(apiObject(response.data));
+  }
+
+  @override
+  Future<void> create({
+    required String userId,
+    required String period,
+    required String evaluatedBy,
+    String? notes,
+  }) => _dio.post<void>(
+    ApiEndpoints.performances,
+    data: {
+      'userId': userId,
+      'period': period,
+      'evaluatedBy': evaluatedBy,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+    },
+  );
+
+  @override
+  Future<void> delete(String id) =>
+      _dio.delete<void>(ApiEndpoints.performance(id));
 }
 
 class MockPerformanceService implements PerformanceService {
-  const MockPerformanceService();
+  MockPerformanceService();
+
+  final List<PerformanceRecord> _items = [
+    PerformanceRecord(
+      id: 'pf-1',
+      userId: 'mock-employee-1',
+      employeeName: 'Nadia Putri',
+      period: '2026-10',
+      score: 4.6,
+      productivity: 5,
+      quality: 4,
+      teamwork: 5,
+      discipline: 4,
+      evaluatedBy: 'Admin',
+      evaluatedAt: DateTime(2026, 11, 1),
+      kpi: const {'presentCount': 21, 'lateCount': 1, 'completedTaskCount': 18},
+    ),
+    PerformanceRecord(
+      id: 'pf-2',
+      userId: 'mock-employee-2',
+      employeeName: 'Rizky Pratama',
+      period: '2026-10',
+      score: 3.2,
+      productivity: 3,
+      quality: 3,
+      teamwork: 4,
+      discipline: 3,
+      evaluatedBy: 'Admin',
+      evaluatedAt: DateTime(2026, 11, 1),
+    ),
+  ];
 
   @override
   Future<PerformancePage> list({
@@ -60,30 +130,51 @@ class MockPerformanceService implements PerformanceService {
     String? status,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    const all = <PerformanceRecord>[
-      PerformanceRecord(
-        id: 'pf-1',
-        employeeName: 'Nadia Putri',
-        period: 'Oktober 2026',
-        score: 88,
-        status: 'Selesai',
-      ),
-    ];
-    final filtered = all.where((item) {
-      final matchesQuery =
-          query == null ||
-          (item.employeeName ?? '').toLowerCase().contains(query.toLowerCase());
-      final matchesStatus =
-          status == null ||
-          status.isEmpty ||
-          (item.status ?? '').toLowerCase() == status.toLowerCase();
-      return matchesQuery && matchesStatus;
-    }).toList();
+    final filtered = _items
+        .where(
+          (item) => status == null || status.isEmpty
+              ? true
+              : item.rating.code == status,
+        )
+        .toList();
     return PerformancePage(
       items: filtered,
-      page: page,
+      page: 1,
       total: filtered.length,
       hasMore: false,
     );
+  }
+
+  @override
+  Future<PerformanceRecord> detail(String id) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    return _items.firstWhere((item) => item.id == id);
+  }
+
+  @override
+  Future<void> create({
+    required String userId,
+    required String period,
+    required String evaluatedBy,
+    String? notes,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    _items.insert(
+      0,
+      PerformanceRecord(
+        id: 'pf-${_items.length + 1}',
+        userId: userId,
+        employeeName: 'Karyawan',
+        period: period,
+        score: 4,
+        notes: notes,
+        evaluatedBy: evaluatedBy,
+      ),
+    );
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    _items.removeWhere((item) => item.id == id);
   }
 }

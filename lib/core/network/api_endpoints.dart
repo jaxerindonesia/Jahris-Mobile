@@ -7,12 +7,13 @@ abstract final class ApiEndpoints {
   static const authLogin = '/auth/login';
   static const authSession = '/auth/session';
   static const authLogout = '/auth/logout';
+  // Cadangan NextAuth: hanya dipakai bila /auth/login mengembalikan 404/405.
   static const authCsrf = '/auth/csrf';
   static const authCredentials = '/auth/callback/credentials';
   static const authSignOut = '/auth/signout';
   static const authForgotPassword = '/auth/forgot-password';
+  static const authResetPassword = '/auth/reset-password';
   static const authChangePassword = '/auth/change_password';
-  static const authSwitchTenant = '/auth/switch-tenant';
 
   // Dashboard and master data
   static const dashboard = '/dashboard';
@@ -23,12 +24,15 @@ abstract final class ApiEndpoints {
   static String branch(String id) => '$branches/$id';
   static const departments = '/departments';
   static const roles = '/roles';
+  static const holidays = '/holidays';
 
   // Attendance and face recognition
   static const attendances = '/attendances';
   static String userAttendances(String userId) => '$attendances/user/$userId';
   static const attendanceCheckIn = '/attendances/check-in';
   static const attendanceCheckOut = '/attendances/check-out';
+  static const attendanceBreakCheckIn = '/attendances/break-check-in';
+  static const attendanceBreakCheckOut = '/attendances/break-check-out';
   static const attendanceConfig = '/attendance-config';
   static const faceVerify = '/face-recognition/verify';
 
@@ -58,6 +62,7 @@ abstract final class ApiEndpoints {
   static const taskDepartments = '/task-managements/departments';
   static const taskLists = '/task-managements/lists';
   static const taskCategories = '/task-managements/categories';
+  static const taskAttachmentUpload = '/task-managements/attachments/upload';
   static const taskDoneMovePermissions =
       '/task-managements/done-move-permissions';
   static const tasks = '/task-managements/tasks';

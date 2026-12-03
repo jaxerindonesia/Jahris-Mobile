@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/petty_cash_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/list_states.dart';
 import 'model.dart';
 import 'provider.dart';
@@ -182,10 +184,24 @@ class _ContentState extends ConsumerState<_Content> {
   static const _previewCount = 5;
   bool _showAll = false;
 
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Fitur $feature belum tersedia.')));
+  void _openUsageForm() {
+    final funds = widget.data.recordableFunds;
+    if (funds.isEmpty) {
+      showAppSnackBar(
+        context,
+        'Belum ada dana kas kecil aktif untuk Anda.',
+        type: AppSnackType.info,
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: _PettyCashPalette.of(context).surface,
+      builder: (_) => _UsageForm(funds: funds, allowTopUp: widget.data.isAdmin),
+    );
   }
 
   @override
@@ -193,11 +209,10 @@ class _ContentState extends ConsumerState<_Content> {
     final data = widget.data;
     final palette = _PettyCashPalette.of(context);
     final controller = ref.read(pettyCashProvider.notifier);
-    final summary = PettyCashSummary.fromItems(data.items);
-    final items = _showAll
-        ? data.items
-        : data.items.take(_previewCount).toList();
-    final canExpand = data.items.length > _previewCount || data.hasMore;
+    final summary = data.summary;
+    final allItems = data.items;
+    final items = _showAll ? allItems : allItems.take(_previewCount).toList();
+    final canExpand = allItems.length > _previewCount || data.hasMore;
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -221,7 +236,7 @@ class _ContentState extends ConsumerState<_Content> {
                 foregroundColor: PettyCashTheme.white,
                 shape: const StadiumBorder(),
               ),
-              onPressed: () => _comingSoon('catat kas keluar'),
+              onPressed: _openUsageForm,
               icon: const Icon(Icons.receipt_long_outlined, size: 18),
               label: const Text('Catat Keluar', style: PettyCashTheme.button),
             ),
@@ -289,6 +304,222 @@ class _ContentState extends ConsumerState<_Content> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _UsageForm extends ConsumerStatefulWidget {
+  const _UsageForm({required this.funds, required this.allowTopUp});
+
+  final List<PettyCashFund> funds;
+  final bool allowTopUp;
+
+  @override
+  ConsumerState<_UsageForm> createState() => _UsageFormState();
+}
+
+class _UsageFormState extends ConsumerState<_UsageForm> {
+  final _amount = TextEditingController();
+  final _description = TextEditingController();
+  late PettyCashFund _fund = widget.funds.first;
+  PettyCashTxType _type = PettyCashTxType.expense;
+  DateTime _date = DateTime.now();
+  final List<String> _receipts = [];
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(DateTime.now().year - 1),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pickReceipts() async {
+    final remaining = PettyCashUsageRequest.maxReceipts - _receipts.length;
+    if (remaining <= 0) return;
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    final paths = picked
+        .map((file) => file.path)
+        .whereType<String>()
+        .take(remaining)
+        .toList();
+    if (paths.isNotEmpty) setState(() => _receipts.addAll(paths));
+  }
+
+  Future<void> _submit() async {
+    final amount = num.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    setState(() => _submitting = true);
+    final result = await ref
+        .read(pettyCashProvider.notifier)
+        .addUsage(
+          PettyCashUsageRequest(
+            fundId: _fund.id,
+            type: _type,
+            amount: amount ?? 0,
+            description: _description.text.trim(),
+            usageDate: _date,
+            receiptPaths: List.of(_receipts),
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (result.ok) Navigator.of(context).pop();
+    showAppSnackBar(
+      context,
+      result.message,
+      type: result.ok ? AppSnackType.success : AppSnackType.error,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _PettyCashPalette.of(context);
+    final types = [
+      PettyCashTxType.expense,
+      PettyCashTxType.returned,
+      if (widget.allowTopUp) PettyCashTxType.topUp,
+    ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Catat Transaksi Kas',
+              style: PettyCashTheme.section.copyWith(color: palette.text),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (widget.funds.length > 1) ...[
+              DropdownButtonFormField<PettyCashFund>(
+                initialValue: _fund,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Dana'),
+                items: [
+                  for (final fund in widget.funds)
+                    DropdownMenuItem(
+                      value: fund,
+                      child: Text(
+                        '${fund.purpose} · ${fund.employeeName}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _submitting
+                    ? null
+                    : (value) => setState(() => _fund = value ?? _fund),
+              ),
+              const SizedBox(height: AppSpacing.compact),
+            ],
+            Text(
+              'Sisa saldo: ${AppFormatters.rupiah(_fund.balance.toInt())}',
+              style: PettyCashTheme.rowCaption.copyWith(color: palette.muted),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            SegmentedButton<PettyCashTxType>(
+              segments: [
+                for (final type in types)
+                  ButtonSegment(value: type, label: Text(type.label)),
+              ],
+              selected: {_type},
+              showSelectedIcon: false,
+              onSelectionChanged: _submitting
+                  ? null
+                  : (value) => setState(() => _type = value.first),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            TextField(
+              controller: _amount,
+              enabled: !_submitting,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Nominal',
+                prefixText: 'Rp ',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            TextField(
+              controller: _description,
+              enabled: !_submitting,
+              decoration: const InputDecoration(labelText: 'Keterangan'),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            OutlinedButton.icon(
+              onPressed: _submitting ? null : _pickDate,
+              icon: const Icon(Icons.event_rounded, size: 18),
+              label: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_date)),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed:
+                  _submitting ||
+                      _receipts.length >= PettyCashUsageRequest.maxReceipts
+                  ? null
+                  : _pickReceipts,
+              icon: const Icon(Icons.attach_file_rounded, size: 18),
+              label: Text(
+                'Bukti (${_receipts.length}/'
+                '${PettyCashUsageRequest.maxReceipts})',
+              ),
+            ),
+            for (final path in _receipts)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.description_outlined),
+                title: Text(
+                  path.split(RegExp(r'[\\/]')).last,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: palette.text),
+                ),
+                trailing: IconButton(
+                  tooltip: 'Hapus',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: _submitting
+                      ? null
+                      : () => setState(() => _receipts.remove(path)),
+                ),
+              ),
+            const SizedBox(height: AppSpacing.md),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: PettyCashTheme.primary,
+                  foregroundColor: PettyCashTheme.white,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan', style: PettyCashTheme.button),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

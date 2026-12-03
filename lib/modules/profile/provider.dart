@@ -159,25 +159,6 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     }
   }
 
-  Future<void> switchTenant(String tenantId) async {
-    final current = state.value;
-    if (current == null || current.profile.tenant.id == tenantId) return;
-    try {
-      final updated = await ref
-          .read(profileServiceProvider)
-          .switchTenant(tenantId);
-      _syncAuth(updated);
-      state = AsyncData(
-        ProfileState(
-          profile: updated,
-          message: 'Tenant aktif diganti ke ${updated.tenant.name}.',
-        ),
-      );
-    } catch (_) {
-      state = AsyncData(current.copyWith(message: 'Tenant gagal diganti.'));
-    }
-  }
-
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,

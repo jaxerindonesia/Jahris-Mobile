@@ -9,9 +9,13 @@ import 'package:intl/intl.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/dashboard_theme.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/face_scan_icon.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/module_scaffold.dart';
+import '../attendance/model.dart';
+import '../attendance/provider.dart';
+import '../face/model.dart';
 import 'model.dart';
 import 'provider.dart';
 
@@ -76,7 +80,7 @@ class _DashboardContent extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _AttendanceHero(onCheckIn: () => onOpen('/attendance')),
+      const _AttendanceHero(),
       SizedBox(height: AppSpacing.lg),
       _QuickServices(onOpen: onOpen, onShowAll: () => _showServices(context)),
       SizedBox(height: AppSpacing.sm),
@@ -134,18 +138,42 @@ class _DashboardContent extends StatelessWidget {
   }
 }
 
-class _AttendanceHero extends StatefulWidget {
-  const _AttendanceHero({required this.onCheckIn});
-
-  final VoidCallback onCheckIn;
+class _AttendanceHero extends ConsumerStatefulWidget {
+  const _AttendanceHero();
 
   @override
-  State<_AttendanceHero> createState() => _AttendanceHeroState();
+  ConsumerState<_AttendanceHero> createState() => _AttendanceHeroState();
 }
 
-class _AttendanceHeroState extends State<_AttendanceHero> {
+class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
   late final Timer _timer;
   DateTime _now = DateTime.now();
+
+  Future<void> _run(AttendanceAction action) async {
+    final controller = ref.read(attendanceProvider.notifier);
+    await controller.perform(
+      action,
+      (args) => context.push<FaceVerifyResult>('/face/verify', extra: args),
+    );
+    if (!mounted) return;
+    final message = ref.read(attendanceProvider).value?.message;
+    if (message == null) return;
+    showAppSnackBar(
+      context,
+      message,
+      type: message == action.successMessage
+          ? AppSnackType.success
+          : AppSnackType.error,
+    );
+  }
+
+  String _actionLabel(AttendanceAction? action) => switch (action) {
+    AttendanceAction.checkIn => context.l10n.dashboardCheckIn,
+    AttendanceAction.checkOut => context.l10n.dashboardCheckOut,
+    AttendanceAction.breakIn => context.l10n.dashboardBreakStart,
+    AttendanceAction.breakOut => context.l10n.dashboardBreakEnd,
+    null => context.l10n.dashboardAttendanceDone,
+  };
 
   @override
   void initState() {
@@ -164,6 +192,12 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final attendance = ref.watch(attendanceProvider).value;
+    final action = attendance?.nextAction ?? AttendanceAction.checkIn;
+    final done = attendance != null && attendance.nextAction == null;
+    final busy = attendance?.isChecking ?? false;
+    final config = attendance?.config;
+    final branchName = config?.branchName ?? '';
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
         width: constraints.maxWidth,
@@ -199,14 +233,19 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                         : Border.all(color: AppColors.lightBorder),
                   ),
                   child: Text(
-                    context.l10n.dashboardShift,
+                    config == null
+                        ? context.l10n.dashboardShift
+                        : context.l10n.dashboardShiftHours(
+                            config.startHour,
+                            config.endHour,
+                          ),
                     style: DashboardTheme.shift,
                   ),
                 ),
                 const SizedBox(height: 32),
                 Semantics(
                   button: true,
-                  label: context.l10n.dashboardCheckIn,
+                  label: _actionLabel(done ? null : action),
                   child: SizedBox(
                     width: 152,
                     height: 152,
@@ -243,7 +282,9 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                               : DashboardTheme.green.withValues(alpha: 0.18),
                           borderRadius: DashboardTheme.frameRadius,
                           child: InkWell(
-                            onTap: widget.onCheckIn,
+                            onTap: done || busy || attendance == null
+                                ? null
+                                : () => _run(action),
                             borderRadius: DashboardTheme.frameRadius,
                             child: Padding(
                               padding: const EdgeInsets.all(10),
@@ -267,7 +308,10 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                                     FaceScanIcon(),
                                     SizedBox(height: 10),
                                     Text(
-                                      context.l10n.dashboardCheckIn,
+                                      busy
+                                          ? context.l10n.dashboardProcessing
+                                          : _actionLabel(done ? null : action),
+                                      textAlign: TextAlign.center,
                                       style: DashboardTheme.checkIn,
                                     ),
                                   ],
@@ -281,10 +325,25 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  context.l10n.dashboardScanHint,
-                  style: DashboardTheme.hint,
-                ),
+                if (attendance != null && attendance.canStartBreak && !busy)
+                  TextButton.icon(
+                    onPressed: () => _run(AttendanceAction.breakIn),
+                    icon: const Icon(Icons.free_breakfast_outlined, size: 16),
+                    label: Text(context.l10n.dashboardBreakStart),
+                    style: TextButton.styleFrom(
+                      foregroundColor: DashboardTheme.green,
+                      textStyle: DashboardTheme.hint,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  )
+                else
+                  Text(
+                    done
+                        ? context.l10n.dashboardAttendanceDoneHint
+                        : context.l10n.dashboardScanHint,
+                    style: DashboardTheme.hint,
+                  ),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -296,7 +355,9 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      context.l10n.dashboardLocation,
+                      branchName.isNotEmpty
+                          ? branchName
+                          : context.l10n.dashboardLocationUnknown,
                       style: DashboardTheme.locationLabel.copyWith(
                         color: DashboardTheme.location.readable(context),
                       ),
@@ -304,7 +365,7 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
                   ],
                 ),
                 const SizedBox(height: 26),
-                const _AttendanceSummary(),
+                _AttendanceSummary(data: attendance),
               ],
             ),
           ),
@@ -315,10 +376,17 @@ class _AttendanceHeroState extends State<_AttendanceHero> {
 }
 
 class _AttendanceSummary extends StatelessWidget {
-  const _AttendanceSummary();
+  const _AttendanceSummary({required this.data});
+
+  final AttendanceState? data;
+
+  String _time(DateTime? value) => value == null
+      ? '--:--'
+      : DateFormat('HH:mm', 'id_ID').format(value.toLocal());
 
   @override
   Widget build(BuildContext context) {
+    final total = data?.workingDuration ?? Duration.zero;
     final divider = VerticalDivider(
       width: 1,
       color: Theme.of(context).brightness == Brightness.dark
@@ -329,21 +397,24 @@ class _AttendanceSummary extends StatelessWidget {
       children: [
         Expanded(
           child: _AttendanceMetric(
-            value: '--:--',
+            value: _time(data?.checkIn),
             label: context.l10n.dashboardIn,
           ),
         ),
         SizedBox(height: 34, child: divider),
         Expanded(
           child: _AttendanceMetric(
-            value: '--:--',
+            value: _time(data?.checkOut),
             label: context.l10n.dashboardOut,
           ),
         ),
         SizedBox(height: 34, child: divider),
         Expanded(
           child: _AttendanceMetric(
-            value: '0j 0m',
+            value: context.l10n.dashboardHoursMinutes(
+              '${total.inHours}',
+              '${total.inMinutes % 60}',
+            ),
             label: context.l10n.dashboardTotal,
           ),
         ),

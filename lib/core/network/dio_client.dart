@@ -106,7 +106,9 @@ class SessionCookieInterceptor extends QueuedInterceptor {
     }
     final status = error.response?.statusCode;
     final path = error.requestOptions.path.toLowerCase();
+    // 401 dari verifikasi wajah berarti wajah ditolak, bukan sesi habis.
     if (status == 401 &&
+        !path.contains('/face-recognition/') &&
         !path.endsWith('/auth/login') &&
         !path.contains('/auth/callback/credentials')) {
       await _storage.clearSession();

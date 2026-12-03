@@ -146,6 +146,8 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
       hasMore: page.hasMore,
       checkIn: todayRecord?.checkIn,
       checkOut: todayRecord?.checkOut,
+      breakIn: todayRecord?.breakIn,
+      breakOut: todayRecord?.breakOut,
       message: initialPage.message,
     );
   }
@@ -207,6 +209,8 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
           hasMore: page.hasMore,
           checkIn: todayRecord?.checkIn,
           checkOut: todayRecord?.checkOut,
+          breakIn: todayRecord?.breakIn,
+          breakOut: todayRecord?.breakOut,
           clearMessage: true,
         ),
       );
@@ -254,7 +258,37 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
     });
   }
 
-  Future<AttendanceCheckRequest?> prepareCheck(bool isIn) async {
+  /// Alur lengkap satu aksi absensi: lokasi → (verifikasi wajah) → kirim.
+  ///
+  /// [verifyFace] disediakan view (navigasi ke kamera) agar provider tetap
+  /// bebas dari BuildContext. Mengembalikan null bila pengguna membatalkan.
+  Future<void> perform(
+    AttendanceAction action,
+    Future<FaceVerifyResult?> Function(FaceFlowArgs args) verifyFace,
+  ) async {
+    final request = await prepareCheck(action);
+    if (request == null) return;
+    final needsFace =
+        !action.isBreak ||
+        (state.value?.config.breakFaceCaptureEnabled ?? false);
+    if (!needsFace) {
+      await submitVerifiedCheck(request, null);
+      return;
+    }
+    final result = await verifyFace(
+      FaceFlowArgs(
+        employeeId: request.employeeId,
+        mode: FaceFlowMode.verify,
+        latitude: request.latitude,
+        longitude: request.longitude,
+        verifyMode: action.faceMode,
+      ),
+    );
+    if (result == null) return;
+    await submitVerifiedCheck(request, result);
+  }
+
+  Future<AttendanceCheckRequest?> prepareCheck(AttendanceAction action) async {
     final current = state.value;
     final user = ref.read(authProvider).user;
     if (current == null || user == null) return null;
@@ -323,7 +357,7 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
         ),
       );
       return AttendanceCheckRequest(
-        isIn: isIn,
+        action: action,
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
@@ -350,45 +384,70 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
     FaceVerifyResult? verification,
   ) async {
     final current = state.value;
-    if (current == null || verification?.matched != true) return;
+    if (current == null) return;
+    final action = request.action;
+    final faceOptional =
+        action.isBreak && !current.config.breakFaceCaptureEnabled;
     final token = verification?.verificationToken;
-    if (token == null || token.isEmpty) {
-      state = AsyncData(
-        current.copyWith(
-          message: 'Token verifikasi wajah tidak tersedia. Silakan coba lagi.',
-          isChecking: false,
-        ),
-      );
-      return;
+    if (!faceOptional) {
+      if (verification?.matched != true) return;
+      if (token == null || token.isEmpty) {
+        state = AsyncData(
+          current.copyWith(
+            message:
+                'Token verifikasi wajah tidak tersedia. Silakan coba lagi.',
+            isChecking: false,
+          ),
+        );
+        return;
+      }
     }
     state = AsyncData(current.copyWith(isChecking: true, clearMessage: true));
     try {
-      final record = await ref
-          .read(attendanceServiceProvider)
-          .check(
-            isIn: request.isIn,
-            latitude: request.latitude,
-            longitude: request.longitude,
-            accuracy: request.accuracy,
-            faceVerificationToken: token,
-            employeeId: request.employeeId,
-            faceCaptureBase64: verification!.faceCaptureBase64 ?? '',
-          );
+      final service = ref.read(attendanceServiceProvider);
+      final AttendanceRecord record;
+      if (action.isBreak) {
+        record = await service.breakCheck(
+          isIn: action.isIn,
+          latitude: request.latitude,
+          longitude: request.longitude,
+          accuracy: request.accuracy,
+          employeeId: request.employeeId,
+          faceVerificationToken: token,
+          faceCaptureBase64: verification?.faceCaptureBase64,
+        );
+      } else {
+        record = await service.check(
+          isIn: action.isIn,
+          latitude: request.latitude,
+          longitude: request.longitude,
+          accuracy: request.accuracy,
+          faceVerificationToken: token ?? '',
+          employeeId: request.employeeId,
+          faceCaptureBase64: verification?.faceCaptureBase64 ?? '',
+        );
+      }
+      final now = DateTime.now();
       final updated = current.copyWith(
         locationStatus: LocationAccessStatus.diizinkan,
-        checkIn: request.isIn
-            ? record.checkIn ?? DateTime.now()
-            : current.checkIn ?? record.checkIn,
-        checkOut: request.isIn
-            ? current.checkOut
-            : record.checkOut ?? DateTime.now(),
+        checkIn: switch (action) {
+          AttendanceAction.checkIn => record.checkIn ?? now,
+          _ => current.checkIn ?? record.checkIn,
+        },
+        checkOut: action == AttendanceAction.checkOut
+            ? record.checkOut ?? now
+            : current.checkOut,
+        breakIn: action == AttendanceAction.breakIn
+            ? record.breakIn ?? now
+            : current.breakIn ?? record.breakIn,
+        breakOut: action == AttendanceAction.breakOut
+            ? record.breakOut ?? now
+            : current.breakOut,
         records: [
           record,
           ...current.records.where((item) => item.id != record.id),
         ],
-        message: request.isIn
-            ? 'Check In berhasil dan terverifikasi wajah.'
-            : 'Check Out berhasil dan terverifikasi wajah.',
+        message: action.successMessage,
         isChecking: false,
       );
       state = AsyncData(updated);
@@ -435,6 +494,9 @@ class AttendanceController extends AsyncNotifier<AttendanceState> {
     }
     final body = error.response?.data;
     if (body is Map<String, dynamic>) {
+      // Backend Next.js mengirim error sebagai { message: "..." }.
+      final message = body['message'];
+      if (message is String && message.isNotEmpty) return message;
       final apiError = body['error'];
       if (apiError is String && apiError.isNotEmpty) return apiError;
       if (apiError is Map<String, dynamic>) {

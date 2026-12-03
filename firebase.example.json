@@ -1,0 +1,9 @@
+{
+  "FIREBASE_PROJECT_ID": "isi-dari-project_info.project_id",
+  "FIREBASE_MESSAGING_SENDER_ID": "isi-dari-project_info.project_number",
+  "FIREBASE_ANDROID_API_KEY": "isi-dari-client[].api_key[0].current_key",
+  "FIREBASE_ANDROID_APP_ID": "isi-dari-client[].client_info.mobilesdk_app_id",
+  "FIREBASE_IOS_API_KEY": "isi-dari-GoogleService-Info.plist API_KEY",
+  "FIREBASE_IOS_APP_ID": "isi-dari-GoogleService-Info.plist GOOGLE_APP_ID",
+  "FIREBASE_IOS_BUNDLE_ID": "isi-dari-GoogleService-Info.plist BUNDLE_ID"
+}

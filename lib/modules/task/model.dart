@@ -11,7 +11,16 @@ class TaskItem {
     this.project,
     this.subtasks = const [],
     this.attachments = 0,
+    this.startDate,
+    this.memberNames = const [],
+    this.categories = const [],
+    this.files = const [],
   });
+
+  final DateTime? startDate;
+  final List<String> memberNames;
+  final List<String> categories;
+  final List<TaskAttachment> files;
 
   final String id;
   final String title;
@@ -47,7 +56,7 @@ class TaskItem {
   // Terverifikasi dari board /task-managements/lists.
   factory TaskItem.fromJson(Map<String, dynamic> json) {
     final members = json['members'];
-    final assigneeNames = members is List
+    final memberNames = members is List
         ? members
               .whereType<Map<String, dynamic>>()
               .map((item) {
@@ -57,8 +66,22 @@ class TaskItem {
                     : item['name']?.toString();
               })
               .whereType<String>()
-              .join(', ')
-        : '';
+              .toList()
+        : const <String>[];
+    final assigneeNames = memberNames.join(', ');
+    final rawCategories = json['categories'];
+    final categoryNames = rawCategories is List
+        ? rawCategories
+              .whereType<Map<String, dynamic>>()
+              .map((item) {
+                final category = item['category'];
+                return category is Map<String, dynamic>
+                    ? category['name']?.toString()
+                    : item['name']?.toString();
+              })
+              .whereType<String>()
+              .toList()
+        : const <String>[];
     final project = json['project'];
     final subtaskRaws = json['subtasks'] ?? json['checklist'];
     final attachmentRaws = json['attachments'];
@@ -95,6 +118,16 @@ class TaskItem {
           : attachmentRaws is num
           ? attachmentRaws.toInt()
           : 0,
+      startDate: DateTime.tryParse(json['startDate'] as String? ?? ''),
+      memberNames: memberNames,
+      categories: categoryNames,
+      files: attachmentRaws is List
+          ? attachmentRaws
+                .whereType<Map<String, dynamic>>()
+                .map(TaskAttachment.fromJson)
+                .where((item) => item.url.isNotEmpty)
+                .toList()
+          : const [],
     );
   }
 
@@ -131,7 +164,84 @@ class TaskItem {
     project: project,
     subtasks: subtasks ?? this.subtasks,
     attachments: attachments,
+    startDate: startDate,
+    memberNames: memberNames,
+    categories: categories,
+    files: files,
   );
+}
+
+/// Attachment tugas: file yang diunggah (punya objectKey) atau link.
+class TaskAttachment {
+  const TaskAttachment({
+    required this.name,
+    required this.url,
+    this.objectKey,
+    this.type,
+    this.size,
+  });
+
+  final String name;
+  final String url;
+  final String? objectKey;
+  final String? type;
+  final int? size;
+
+  bool get isImage {
+    final value = '${type ?? ''} $url'.toLowerCase();
+    return value.contains('image') ||
+        RegExp(r'\.(png|jpe?g|gif|webp)(\?|$)').hasMatch(url.toLowerCase());
+  }
+
+  bool get isPdf =>
+      (type ?? '').toLowerCase().contains('pdf') ||
+      url.toLowerCase().contains('.pdf');
+
+  /// Jenis attachment sesuai web: image, pdf, document, atau link.
+  static String typeOf(String nameOrUrl) {
+    final value = nameOrUrl.toLowerCase().split('?').first;
+    if (RegExp(r'\.(png|jpe?g|gif|webp|bmp|heic)$').hasMatch(value)) {
+      return 'image';
+    }
+    if (value.endsWith('.pdf')) return 'pdf';
+    if (RegExp(r'\.(docx?|xlsx?|pptx?|csv|txt|zip)$').hasMatch(value)) {
+      return 'document';
+    }
+    return 'link';
+  }
+
+  factory TaskAttachment.fromJson(Map<String, dynamic> json) => TaskAttachment(
+    name: json['name']?.toString() ?? json['url']?.toString() ?? '-',
+    url: json['url']?.toString() ?? '',
+    objectKey: json['objectKey']?.toString(),
+    type: json['type']?.toString(),
+    size: (json['size'] as num?)?.toInt(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name.trim(),
+    'url': url.trim(),
+    'objectKey': objectKey,
+    'type': type ?? typeOf(url),
+  };
+}
+
+class TaskPerson {
+  const TaskPerson({required this.id, required this.name});
+  final String id;
+  final String name;
+}
+
+class TaskListOption {
+  const TaskListOption({required this.id, required this.name});
+  final String id;
+  final String name;
+}
+
+class TaskCategoryOption {
+  const TaskCategoryOption({required this.id, required this.name});
+  final String id;
+  final String name;
 }
 
 class TaskSubtask {
@@ -249,4 +359,82 @@ class TaskState {
 abstract final class DateUtilsX {
   static bool isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+/// Departemen board tugas: anggota, list, dan list tujuan default.
+class TaskDepartmentOption {
+  const TaskDepartmentOption({
+    required this.id,
+    required this.name,
+    required this.listId,
+    required this.listName,
+    this.lists = const [],
+    this.members = const [],
+  });
+
+  final String id;
+  final String name;
+
+  /// List default tugas baru ("To Do", atau list pertama yang bukan Done).
+  final String listId;
+  final String listName;
+  final List<TaskListOption> lists;
+  final List<TaskPerson> members;
+}
+
+/// Payload POST /task-managements/tasks (terverifikasi dari web dev.jahris.id).
+class NewTaskInput {
+  const NewTaskInput({
+    required this.title,
+    required this.departmentId,
+    required this.listId,
+    required this.startDate,
+    required this.dueDate,
+    this.description,
+    this.priority,
+    this.memberIds = const [],
+    this.categoryIds = const [],
+    this.attachments = const [],
+  });
+
+  final String title;
+  final String? description;
+
+  /// Nilai API: URGENT, HIGH, MEDIUM, LOW.
+  final String? priority;
+  final String departmentId;
+  final String listId;
+  final DateTime startDate;
+  final DateTime dueDate;
+  final List<String> memberIds;
+  final List<String> categoryIds;
+  final List<TaskAttachment> attachments;
+
+  static String _date(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+
+  Map<String, dynamic> toJson() => {
+    'title': title.trim(),
+    'description': (description?.trim().isEmpty ?? true)
+        ? null
+        : description!.trim(),
+    'priority': priority,
+    'requester': null,
+    'supportPic': null,
+    'objective': null,
+    'scope': null,
+    'startDate': _date(startDate),
+    'dueDate': _date(dueDate),
+    'listId': listId,
+    'departmentId': departmentId,
+    'memberIds': memberIds,
+    'categoryIds': categoryIds,
+    'attachments': [
+      for (final item in attachments)
+        if (item.name.trim().isNotEmpty && item.url.trim().isNotEmpty)
+          item.toJson(),
+    ],
+  };
 }

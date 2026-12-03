@@ -1,16 +1,65 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../../core/config/firebase_setup.dart';
 import '../../core/network/api_endpoints.dart';
 import 'model.dart';
 
 abstract interface class NotificationService {
   Future<NotificationPage> list({int page = 1, int limit = 10});
+
+  /// POST /devices — daftarkan token FCM perangkat ini.
   Future<void> registerDevice({
     required String token,
     required String platform,
   });
+
+  /// DELETE /devices — dipanggil saat logout.
+  Future<void> unregisterDevice(String token);
   Future<void> markRead(String id);
   Future<void> markAllRead();
+}
+
+/// Pembungkus Firebase Cloud Messaging (tanpa state).
+class PushService {
+  const PushService();
+
+  bool get isAvailable => isFirebaseReady;
+
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
+
+  /// Token FCM perangkat: dipancarkan setelah [register] dan setiap kali
+  /// token diperbarui oleh Firebase.
+  Stream<String> get onToken =>
+      isAvailable ? _messaging.onRegistered : const Stream.empty();
+
+  /// Minta izin notifikasi lalu daftarkan perangkat ke FCM.
+  /// Mengembalikan false bila Firebase belum aktif atau izin ditolak.
+  Future<bool> register() async {
+    if (!isAvailable) return false;
+    final settings = await _messaging.requestPermission();
+    if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      return false;
+    }
+    await _messaging.register();
+    return true;
+  }
+
+  /// Pesan masuk saat aplikasi sedang dibuka.
+  Stream<RemoteMessage> get onForegroundMessage =>
+      isAvailable ? FirebaseMessaging.onMessage : const Stream.empty();
+
+  /// Notifikasi sistem yang diketuk saat aplikasi di background.
+  Stream<RemoteMessage> get onMessageOpened =>
+      isAvailable ? FirebaseMessaging.onMessageOpenedApp : const Stream.empty();
+
+  /// Notifikasi yang membuka aplikasi dari kondisi tertutup.
+  Future<RemoteMessage?> initialMessage() async =>
+      isAvailable ? _messaging.getInitialMessage() : null;
+
+  Future<void> unregister() async {
+    if (isAvailable) await _messaging.unregister();
+  }
 }
 
 class ApiNotificationService implements NotificationService {
@@ -45,6 +94,10 @@ class ApiNotificationService implements NotificationService {
     ApiEndpoints.devices,
     data: {'token': token, 'platform': platform},
   );
+
+  @override
+  Future<void> unregisterDevice(String token) =>
+      _dio.delete<void>(ApiEndpoints.devices, data: {'token': token});
 
   @override
   Future<void> markRead(String id) =>
@@ -121,6 +174,9 @@ class MockNotificationService implements NotificationService {
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
   }
+
+  @override
+  Future<void> unregisterDevice(String token) async {}
 
   @override
   Future<void> markRead(String id) async {

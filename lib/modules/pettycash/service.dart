@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_response.dart';
@@ -11,6 +12,9 @@ abstract interface class PettyCashService {
     String? query,
     String? status,
   });
+
+  /// POST /pettycash/:id/usage (multipart, field bukti `files`).
+  Future<void> addUsage(PettyCashUsageRequest request);
 }
 
 class ApiPettyCashService implements PettyCashService {
@@ -41,16 +45,64 @@ class ApiPettyCashService implements PettyCashService {
       limit: limit,
     );
     return PettyCashPage(
-      items: rows.map(PettyCashRecord.fromJson).toList(),
+      funds: rows.map(PettyCashFund.fromJson).toList(),
       page: meta.page,
       total: meta.total,
       hasMore: meta.hasMore,
     );
   }
+
+  @override
+  Future<void> addUsage(PettyCashUsageRequest request) async {
+    final form = FormData.fromMap({
+      'description': request.description,
+      'amount': request.amount.toString(),
+      'usageDate': DateFormat('yyyy-MM-dd').format(request.usageDate),
+      'transactionType': request.type.code,
+    });
+    for (final path in request.receiptPaths.take(
+      PettyCashUsageRequest.maxReceipts,
+    )) {
+      form.files.add(MapEntry('files', await MultipartFile.fromFile(path)));
+    }
+    await _dio.post<void>(
+      ApiEndpoints.pettyCashUsage(request.fundId),
+      data: form,
+    );
+  }
 }
 
 class MockPettyCashService implements PettyCashService {
-  const MockPettyCashService();
+  MockPettyCashService();
+
+  final List<PettyCashFund> _funds = [
+    PettyCashFund(
+      id: 'pc-1',
+      userId: 'mock-employee-1',
+      employeeName: 'Nadia Putri',
+      purpose: 'Operasional kantor',
+      category: 'Operasional',
+      amount: 1000000,
+      status: 'PENDING',
+      transferDate: DateTime.now().subtract(const Duration(days: 7)),
+      usages: [
+        PettyCashUsage(
+          id: 'u-1',
+          description: 'Konsumsi rapat mingguan',
+          amount: 185000,
+          type: PettyCashTxType.expense,
+          usageDate: DateTime.now(),
+        ),
+        PettyCashUsage(
+          id: 'u-2',
+          description: 'Kurir dokumen',
+          amount: 45000,
+          type: PettyCashTxType.expense,
+          usageDate: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      ],
+    ),
+  ];
 
   @override
   Future<PettyCashPage> list({
@@ -60,89 +112,39 @@ class MockPettyCashService implements PettyCashService {
     String? status,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    final now = DateTime.now();
-    DateTime ago(int days, int hour, int minute) =>
-        DateTime(now.year, now.month, now.day - days, hour, minute);
-    final all = <PettyCashRecord>[
-      PettyCashRecord(
-        id: 'pc-1',
-        employeeName: 'Nadia Putri',
-        purpose: 'Konsumsi rapat mingguan',
-        category: 'Konsumsi',
-        amount: 185000,
-        date: ago(0, 10, 12),
-        status: 'Disetujui',
-        type: 'out',
-      ),
-      PettyCashRecord(
-        id: 'pc-2',
-        employeeName: 'Rizky Pratama',
-        purpose: 'Kurir dokumen',
-        category: 'Kurir',
-        amount: 45000,
-        date: ago(2, 15, 40),
-        status: 'Disetujui',
-        type: 'out',
-      ),
-      PettyCashRecord(
-        id: 'pc-3',
-        employeeName: 'Finance',
-        purpose: 'Top up dari Finance',
-        category: 'Top Up',
-        amount: 2000000,
-        date: ago(4, 9, 0),
-        status: 'Disetujui',
-        type: 'in',
-      ),
-      PettyCashRecord(
-        id: 'pc-4',
-        employeeName: 'Nadia Putri',
-        purpose: 'Fotokopi berkas tender',
-        category: 'ATK',
-        amount: 30000,
-        date: ago(5, 13, 25),
-        status: 'Disetujui',
-        type: 'out',
-      ),
-      PettyCashRecord(
-        id: 'pc-5',
-        employeeName: 'Rizky Pratama',
-        purpose: 'Bensin operasional',
-        category: 'Transportasi',
-        amount: 200000,
-        date: ago(6, 8, 10),
-        status: 'Menunggu',
-        type: 'out',
-      ),
-      PettyCashRecord(
-        id: 'pc-6',
-        employeeName: 'Finance',
-        purpose: 'Saldo awal bulan',
-        category: 'Top Up',
-        amount: 3000000,
-        date: ago(10, 8, 0),
-        status: 'Disetujui',
-        type: 'in',
-      ),
-    ];
-    final filtered = all.where((item) {
-      final term = query?.toLowerCase();
-      final matchesQuery =
-          term == null ||
-          term.isEmpty ||
-          (item.employeeName ?? '').toLowerCase().contains(term) ||
-          (item.purpose ?? '').toLowerCase().contains(term);
-      final matchesStatus =
-          status == null ||
-          status.isEmpty ||
-          (item.status ?? '').toLowerCase() == status.toLowerCase();
-      return matchesQuery && matchesStatus;
-    }).toList();
     return PettyCashPage(
-      items: filtered,
-      page: page,
-      total: filtered.length,
+      funds: List.of(_funds),
+      page: 1,
+      total: _funds.length,
       hasMore: false,
+    );
+  }
+
+  @override
+  Future<void> addUsage(PettyCashUsageRequest request) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final index = _funds.indexWhere((fund) => fund.id == request.fundId);
+    if (index < 0) return;
+    final fund = _funds[index];
+    _funds[index] = PettyCashFund(
+      id: fund.id,
+      userId: fund.userId,
+      employeeName: fund.employeeName,
+      purpose: fund.purpose,
+      category: fund.category,
+      amount: fund.amount,
+      status: fund.status,
+      transferDate: fund.transferDate,
+      usages: [
+        ...fund.usages,
+        PettyCashUsage(
+          id: 'u-${fund.usages.length + 1}',
+          description: request.description,
+          amount: request.amount,
+          type: request.type,
+          usageDate: request.usageDate,
+        ),
+      ],
     );
   }
 }

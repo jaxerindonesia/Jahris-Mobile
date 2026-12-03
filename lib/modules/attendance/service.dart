@@ -26,6 +26,17 @@ abstract interface class AttendanceService {
     required String employeeId,
     required String faceCaptureBase64,
   });
+
+  /// POST /attendances/break-check-in atau break-check-out.
+  Future<AttendanceRecord> breakCheck({
+    required bool isIn,
+    required double latitude,
+    required double longitude,
+    required double accuracy,
+    required String employeeId,
+    String? faceVerificationToken,
+    String? faceCaptureBase64,
+  });
   Future<Uint8List> export({DateTime? from, DateTime? to});
 }
 
@@ -125,6 +136,36 @@ class ApiAttendanceService implements AttendanceService {
     return AttendanceRecord.fromJson(
       nested is Map<String, dynamic> ? nested : data,
     );
+  }
+
+  @override
+  Future<AttendanceRecord> breakCheck({
+    required bool isIn,
+    required double latitude,
+    required double longitude,
+    required double accuracy,
+    required String employeeId,
+    String? faceVerificationToken,
+    String? faceCaptureBase64,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      isIn
+          ? ApiEndpoints.attendanceBreakCheckIn
+          : ApiEndpoints.attendanceBreakCheckOut,
+      data: {
+        'userId': employeeId,
+        isIn ? 'breakInLocation' : 'breakOutLocation': {
+          'latitude': latitude,
+          'longitude': longitude,
+          'accuracy': accuracy,
+        },
+        if (faceCaptureBase64 != null && faceCaptureBase64.isNotEmpty)
+          'faceCaptureBase64': faceCaptureBase64,
+        if (faceVerificationToken != null && faceVerificationToken.isNotEmpty)
+          'faceVerificationToken': faceVerificationToken,
+      },
+    );
+    return AttendanceRecord.fromJson(apiObject(response.data));
   }
 
   @override
@@ -257,6 +298,32 @@ class MockAttendanceService implements AttendanceService {
       status: 'Tepat Waktu',
       branchName: _config.branchName,
       faceVerified: true,
+    );
+  }
+
+  DateTime? _mockBreakIn;
+
+  @override
+  Future<AttendanceRecord> breakCheck({
+    required bool isIn,
+    required double latitude,
+    required double longitude,
+    required double accuracy,
+    required String employeeId,
+    String? faceVerificationToken,
+    String? faceCaptureBase64,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    final now = DateTime.now();
+    if (isIn) _mockBreakIn = now;
+    return AttendanceRecord(
+      id: 'attendance-now',
+      employeeName: userName,
+      date: DateTime(now.year, now.month, now.day),
+      status: 'Tepat Waktu',
+      branchName: _config.branchName,
+      breakIn: _mockBreakIn ?? now,
+      breakOut: isIn ? null : now,
     );
   }
 

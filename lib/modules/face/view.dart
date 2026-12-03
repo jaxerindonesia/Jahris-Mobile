@@ -272,17 +272,20 @@ class _FaceCameraLifecycle extends ConsumerStatefulWidget {
 }
 
 class _FaceCameraLifecycleState extends ConsumerState<_FaceCameraLifecycle> {
+  late final FaceController _notifier;
+  late final int _session;
+
   @override
   void initState() {
     super.initState();
-    Future<void>.microtask(
-      () => ref.read(faceProvider.notifier).initialize(widget.args),
-    );
+    _notifier = ref.read(faceProvider.notifier);
+    _session = _notifier.beginSession();
+    Future<void>.microtask(() => _notifier.initialize(widget.args));
   }
 
   @override
   void dispose() {
-    unawaited(ref.read(faceProvider.notifier).disposeCamera());
+    unawaited(_notifier.disposeCameraFor(_session));
     super.dispose();
   }
 

@@ -1,11 +1,15 @@
 import 'package:dio/dio.dart';
 
+import '../../core/network/api_endpoints.dart';
+import '../../core/network/api_response.dart';
 import 'model.dart';
 
 abstract interface class HolidayService {
   Future<List<Holiday>> list({required int year});
 }
 
+/// GET /holidays?year= dari backend JAHRIS (sumber yang sama dengan
+/// perhitungan absensi di server).
 class ApiHolidayService implements HolidayService {
   const ApiHolidayService(this._dio);
 
@@ -13,13 +17,12 @@ class ApiHolidayService implements HolidayService {
 
   @override
   Future<List<Holiday>> list({required int year}) async {
-    final response = await _dio.get<List<dynamic>>('/PublicHolidays/$year/ID');
-    final data = response.data ?? const [];
-    final holidays = data
-        .whereType<Map<String, dynamic>>()
-        .map(Holiday.fromJson)
-        .toList();
-    holidays.sort((a, b) => a.date.compareTo(b.date));
+    final response = await _dio.get<dynamic>(
+      ApiEndpoints.holidays,
+      queryParameters: {'year': year},
+    );
+    final holidays = apiList(response.data).map(Holiday.fromJson).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
     return holidays;
   }
 }

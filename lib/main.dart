@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
+import 'core/config/firebase_setup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initFirebase();
   await initializeDateFormatting('id_ID');
   await initializeDateFormatting('en_US');
   Intl.defaultLocale = 'id_ID';

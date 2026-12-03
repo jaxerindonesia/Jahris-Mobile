@@ -187,10 +187,6 @@ void main() {
         isTrue,
       );
       expect(
-        FaceAutoCapturePose.tengahKedua.matchesYaw(7, centerYaw: 8),
-        isTrue,
-      );
-      expect(
         FaceAutoCapturePose.tengokKanan.matchesYaw(16, centerYaw: 8),
         isTrue,
       );
@@ -212,7 +208,7 @@ void main() {
       );
       expect(
         FaceAutoCapturePose.tengahPertama.next,
-        FaceAutoCapturePose.tengahKedua,
+        FaceAutoCapturePose.tengokKanan,
       );
       expect(FaceAutoCapturePose.tengokKiri.next, FaceAutoCapturePose.mengirim);
     },

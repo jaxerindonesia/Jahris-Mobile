@@ -457,10 +457,153 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   Future<void> _forgotPassword() async {
     ref.read(loginFormProvider.notifier).setEmail(_emailController.text);
-    final sent = await ref.read(authProvider.notifier).forgotPassword();
-    if (!mounted || !sent) return;
+    final resetToken = await ref.read(authProvider.notifier).forgotPassword();
+    if (!mounted || resetToken == null) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(context.l10n.loginResetSent)));
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _ResetPasswordSheet(resetToken: resetToken),
+    );
+    if (!mounted || done != true) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.loginResetDone)));
+  }
+}
+
+class _ResetPasswordSheet extends ConsumerStatefulWidget {
+  const _ResetPasswordSheet({required this.resetToken});
+
+  final String resetToken;
+
+  @override
+  ConsumerState<_ResetPasswordSheet> createState() =>
+      _ResetPasswordSheetState();
+}
+
+class _ResetPasswordSheetState extends ConsumerState<_ResetPasswordSheet> {
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _submitting = false;
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _password.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    final error = await ref
+        .read(authProvider.notifier)
+        .resetPassword(
+          resetToken: widget.resetToken,
+          code: _code.text,
+          newPassword: _password.text,
+          confirmation: _confirmation.text,
+        );
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _submitting = false;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final toggle = IconButton(
+      tooltip: _obscure ? l10n.loginShowPassword : l10n.loginHidePassword,
+      onPressed: () => setState(() => _obscure = !_obscure),
+      icon: Icon(
+        _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.loginResetTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.loginResetHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _code,
+              enabled: !_submitting,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              decoration: InputDecoration(labelText: l10n.loginResetCode),
+            ),
+            TextField(
+              controller: _password,
+              enabled: !_submitting,
+              obscureText: _obscure,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: InputDecoration(
+                labelText: l10n.loginResetNewPassword,
+                helperText: l10n.loginResetPasswordRule,
+                helperMaxLines: 2,
+                suffixIcon: toggle,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            TextField(
+              controller: _confirmation,
+              enabled: !_submitting,
+              obscureText: _obscure,
+              decoration: InputDecoration(labelText: l10n.loginResetConfirm),
+            ),
+            if (_error case final error?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              onPressed: _submitting ? null : _submit,
+              child: _submitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.loginResetSubmit),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

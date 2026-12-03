@@ -254,6 +254,37 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get dashboardCheckOut => 'Check Out';
+
+  @override
+  String get dashboardBreakStart => 'Mulai Istirahat';
+
+  @override
+  String get dashboardBreakEnd => 'Selesai Istirahat';
+
+  @override
+  String get dashboardAttendanceDone => 'Selesai';
+
+  @override
+  String get dashboardAttendanceDoneHint => 'Absensi hari ini sudah lengkap';
+
+  @override
+  String get dashboardProcessing => 'Memproses...';
+
+  @override
+  String dashboardShiftHours(String start, String end) {
+    return 'Jam Kerja · $start – $end';
+  }
+
+  @override
+  String get dashboardLocationUnknown => 'Cabang belum diatur';
+
+  @override
+  String dashboardHoursMinutes(String hours, String minutes) {
+    return '${hours}j ${minutes}m';
+  }
+
+  @override
   String get dashboardMyRequests => 'Pengajuan Saya';
 
   @override
@@ -339,7 +370,40 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get loginResetSent => 'Petunjuk reset password telah dikirim.';
+  String get loginResetSent =>
+      'Jika email terdaftar, kode reset telah dikirim.';
+
+  @override
+  String get loginResetTitle => 'Reset Password';
+
+  @override
+  String get loginResetHint =>
+      'Masukkan 6 digit kode dari email (berlaku 15 menit) dan password baru Anda.';
+
+  @override
+  String get loginResetCode => 'Kode dari email';
+
+  @override
+  String get loginResetNewPassword => 'Password baru';
+
+  @override
+  String get loginResetPasswordRule =>
+      'Minimal 8 karakter, huruf besar, huruf kecil, angka, dan karakter khusus.';
+
+  @override
+  String get loginResetConfirm => 'Konfirmasi password baru';
+
+  @override
+  String get loginResetSubmit => 'Simpan Password';
+
+  @override
+  String get loginResetDone => 'Password berhasil direset. Silakan login.';
+
+  @override
+  String get loginShowPassword => 'Tampilkan password';
+
+  @override
+  String get loginHidePassword => 'Sembunyikan password';
 
   @override
   String get forcePasswordTitle => 'Ganti Password';
@@ -526,7 +590,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get taskLoadError => 'Daftar tugas gagal dimuat.';
 
   @override
-  String get taskSavedReady => 'Tugas baru siap disimpan.';
+  String get taskSavedReady => 'Tugas berhasil dibuat.';
 
   @override
   String get taskSearch => 'Cari tugas';
@@ -726,4 +790,75 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get taskAddComment => 'Tambah komentar';
+
+  @override
+  String get taskDepartment => 'Departemen';
+
+  @override
+  String get taskDepartmentHint => 'Pilih departemen';
+
+  @override
+  String get taskDepartmentEmpty =>
+      'Belum ada departemen tugas yang bisa dipilih.';
+
+  @override
+  String get taskDepartmentError =>
+      'Departemen gagal dimuat. Ketuk untuk coba lagi.';
+
+  @override
+  String taskTargetList(Object name) {
+    return 'Masuk ke list $name';
+  }
+
+  @override
+  String get taskStartDate => 'Tanggal mulai';
+
+  @override
+  String get taskList => 'List';
+
+  @override
+  String get taskMembers => 'Anggota';
+
+  @override
+  String get taskCategories => 'Kategori';
+
+  @override
+  String get taskNoMembers => 'Departemen ini belum punya anggota.';
+
+  @override
+  String get taskNoCategories => 'Belum ada kategori.';
+
+  @override
+  String get taskAttachmentsTitle => 'Attachment';
+
+  @override
+  String get taskNoAttachments => 'Belum ada attachment.';
+
+  @override
+  String get taskUploadFile => 'Upload File';
+
+  @override
+  String get taskAddLink => 'Tambah Link';
+
+  @override
+  String get taskLinkName => 'Nama link';
+
+  @override
+  String get taskLinkUrl => 'URL (https://...)';
+
+  @override
+  String get taskPriorityUrgent => 'Urgent';
+
+  @override
+  String get taskDueBeforeStart =>
+      'Tanggal jatuh tempo tidak boleh sebelum tanggal mulai.';
+
+  @override
+  String get taskCancel => 'Batal';
+
+  @override
+  String get taskAddAction => 'Tambah';
+
+  @override
+  String get taskOpenFailed => 'Attachment tidak dapat dibuka.';
 }

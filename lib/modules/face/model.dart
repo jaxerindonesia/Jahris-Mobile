@@ -107,15 +107,13 @@ enum FaceLivenessStep { hadapkanWajah, kedipkanMata, tengokKiri, siap }
 
 enum FaceAutoCapturePose {
   tengahPertama,
-  tengahKedua,
   tengokKanan,
   tengokKiri,
   mengirim;
 
   bool matchesYaw(double yaw, {double centerYaw = 0, double? firstTurnSign}) =>
       switch (this) {
-        FaceAutoCapturePose.tengahPertama ||
-        FaceAutoCapturePose.tengahKedua => (yaw - centerYaw).abs() <= 8,
+        FaceAutoCapturePose.tengahPertama => (yaw - centerYaw).abs() <= 8,
         FaceAutoCapturePose.tengokKanan => (yaw - centerYaw).abs() >= 7,
         FaceAutoCapturePose.tengokKiri =>
           (yaw - centerYaw).abs() >= 7 &&
@@ -125,8 +123,7 @@ enum FaceAutoCapturePose {
       };
 
   FaceAutoCapturePose get next => switch (this) {
-    FaceAutoCapturePose.tengahPertama => FaceAutoCapturePose.tengahKedua,
-    FaceAutoCapturePose.tengahKedua => FaceAutoCapturePose.tengokKanan,
+    FaceAutoCapturePose.tengahPertama => FaceAutoCapturePose.tengokKanan,
     FaceAutoCapturePose.tengokKanan => FaceAutoCapturePose.tengokKiri,
     FaceAutoCapturePose.tengokKiri ||
     FaceAutoCapturePose.mengirim => FaceAutoCapturePose.mengirim,
@@ -199,8 +196,8 @@ class FaceFlowState {
 
   String get instruction => args?.mode == FaceFlowMode.verify
       ? switch (autoCapturePose) {
-          FaceAutoCapturePose.tengahPertama => 'Hadapkan wajah lurus ke kamera',
-          FaceAutoCapturePose.tengahKedua => 'Tetap hadap lurus',
+          // Frame lurus diambil diam-diam sebagai referensi pencocokan.
+          FaceAutoCapturePose.tengahPertama ||
           FaceAutoCapturePose.tengokKanan => 'Tengok perlahan ke kanan',
           FaceAutoCapturePose.tengokKiri => 'Tengok perlahan ke kiri',
           FaceAutoCapturePose.mengirim => 'Memverifikasi wajah...',

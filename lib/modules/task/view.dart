@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -698,28 +700,62 @@ class _TaskSearchDelegate extends SearchDelegate<void> {
   }
 }
 
-class _NewTaskSheet extends StatefulWidget {
+class _NewTaskSheet extends ConsumerStatefulWidget {
   const _NewTaskSheet({required this.onSaved});
 
   final VoidCallback onSaved;
 
   @override
-  State<_NewTaskSheet> createState() => _NewTaskSheetState();
+  ConsumerState<_NewTaskSheet> createState() => _NewTaskSheetState();
 }
 
-class _NewTaskSheetState extends State<_NewTaskSheet> {
+class _NewTaskSheetState extends ConsumerState<_NewTaskSheet> {
   final _titleController = TextEditingController();
   final _noteController = TextEditingController();
   String _due = 'Hari ini';
   String _priority = 'Rendah';
   bool _reminder = true;
   DateTime? _pickedDate;
+  DateTime? _startDate;
+  String? _departmentId;
+  String? _listId;
+  final Set<String> _memberIds = {};
+  final Set<String> _categoryIds = {};
+  final List<TaskAttachment> _attachments = [];
+  bool _saving = false;
+  bool _uploading = false;
+
+  static const _priorityApi = {
+    'Rendah': 'LOW',
+    'Sedang': 'MEDIUM',
+    'Tinggi': 'HIGH',
+    'Urgent': 'URGENT',
+  };
+
+  static DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  DateTime get _start => _startDate ?? _today;
+
+  DateTime get _dueDate {
+    final today = _today;
+    return switch (_due) {
+      'Besok' => today.add(const Duration(days: 1)),
+      'Minggu ini' => today.add(
+        Duration(days: DateTime.sunday - DateTime.now().weekday),
+      ),
+      'Pilih' => _pickedDate ?? today,
+      _ => today,
+    };
+  }
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _pickedDate ?? now,
+      initialDate: _pickedDate ?? _start,
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
       helpText: context.l10n.taskPickDue,
@@ -729,6 +765,95 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
       _pickedDate = picked;
       _due = 'Pilih';
     });
+  }
+
+  Future<void> _pickStartDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _start,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 5),
+      helpText: context.l10n.taskStartDate,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _startDate = picked);
+  }
+
+  void _selectDepartment(String? id) {
+    if (id == _departmentId) return;
+    setState(() {
+      _departmentId = id;
+      _listId = null;
+      _memberIds.clear();
+      _categoryIds.clear();
+    });
+  }
+
+  Future<void> _uploadFile() async {
+    final file = await FilePicker.pickFile();
+    final path = file?.path;
+    if (path == null || !mounted) return;
+    setState(() => _uploading = true);
+    final (attachment, error) = await uploadTaskAttachment(
+      ref,
+      path,
+      file?.name ?? path.split(RegExp(r'[\\/]')).last,
+    );
+    if (!mounted) return;
+    setState(() {
+      _uploading = false;
+      if (attachment != null) _attachments.add(attachment);
+    });
+    if (error != null) {
+      showAppSnackBar(context, error, type: AppSnackType.error);
+    }
+  }
+
+  Future<void> _addLink() async {
+    final link = await showDialog<TaskAttachment>(
+      context: context,
+      builder: (_) => const _AddLinkDialog(),
+    );
+    if (link == null || !mounted) return;
+    setState(() => _attachments.add(link));
+  }
+
+  Future<void> _save(TaskDepartmentOption department) async {
+    final start = _start;
+    final due = _dueDate;
+    if (due.isBefore(start)) {
+      showAppSnackBar(
+        context,
+        context.l10n.taskDueBeforeStart,
+        type: AppSnackType.error,
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    final error = await ref
+        .read(taskProvider.notifier)
+        .createTask(
+          NewTaskInput(
+            title: _titleController.text,
+            description: _noteController.text,
+            priority: _priorityApi[_priority],
+            departmentId: department.id,
+            listId: _listId ?? department.listId,
+            startDate: start,
+            dueDate: due,
+            memberIds: _memberIds.toList(),
+            categoryIds: _categoryIds.toList(),
+            attachments: List.of(_attachments),
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (error == null) {
+      widget.onSaved();
+    } else {
+      showAppSnackBar(context, error, type: AppSnackType.error);
+    }
   }
 
   @override
@@ -741,7 +866,28 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final canSave = _titleController.text.trim().isNotEmpty;
+    final departments = ref.watch(taskDepartmentOptionsProvider);
+    final options = departments.value ?? const <TaskDepartmentOption>[];
+    final department =
+        options.where((item) => item.id == _departmentId).firstOrNull ??
+        (options.length == 1 ? options.single : null);
+    final categories = department == null
+        ? null
+        : ref.watch(taskCategoryOptionsProvider(department.id));
+    final canSave =
+        !_saving &&
+        !_uploading &&
+        department != null &&
+        _titleController.text.trim().isNotEmpty;
+    final fieldDecoration = InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor: isDark ? TaskTheme.fieldFill : TaskTheme.lightFieldFill,
+      border: const OutlineInputBorder(borderRadius: TaskTheme.fieldRadius),
+    );
+    final valueStyle = TaskTheme.fieldText.copyWith(
+      color: isDark ? null : AppColors.lightText,
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.compact,
@@ -788,6 +934,65 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
               maxLines: 4,
             ),
             const SizedBox(height: AppSpacing.compact),
+            _SheetLabel(context.l10n.taskDepartment),
+            departments.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => TextButton(
+                onPressed: () => ref.invalidate(taskDepartmentOptionsProvider),
+                child: Text(context.l10n.taskDepartmentError),
+              ),
+              data: (items) => items.isEmpty
+                  ? Text(
+                      context.l10n.taskDepartmentEmpty,
+                      style: TaskTheme.fieldHint,
+                    )
+                  : DropdownButtonFormField<String>(
+                      initialValue: department?.id,
+                      isExpanded: true,
+                      hint: Text(
+                        context.l10n.taskDepartmentHint,
+                        style: TaskTheme.fieldHint,
+                      ),
+                      decoration: fieldDecoration,
+                      items: [
+                        for (final item in items)
+                          DropdownMenuItem(
+                            value: item.id,
+                            child: Text(item.name, style: valueStyle),
+                          ),
+                      ],
+                      onChanged: _saving ? null : _selectDepartment,
+                    ),
+            ),
+            if (department != null && department.lists.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.compact),
+              _SheetLabel(context.l10n.taskList),
+              DropdownButtonFormField<String>(
+                key: ValueKey('task-list-${department.id}'),
+                initialValue: _listId ?? department.listId,
+                isExpanded: true,
+                decoration: fieldDecoration,
+                items: [
+                  for (final item in department.lists)
+                    DropdownMenuItem(
+                      value: item.id,
+                      child: Text(item.name, style: valueStyle),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _listId = value),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.compact),
+            _SheetLabel(context.l10n.taskStartDate),
+            _SheetPill(
+              label: AppFormatters.compactDate(_start),
+              icon: Icons.event_outlined,
+              selected: true,
+              onTap: () => unawaited(_pickStartDate()),
+            ),
+            const SizedBox(height: AppSpacing.compact),
             _SheetLabel(context.l10n.taskDue),
             Row(
               children: [
@@ -821,23 +1026,120 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
             ),
             const SizedBox(height: AppSpacing.compact),
             _SheetLabel(context.l10n.taskPriority),
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                for (final (index, priority) in const [
+                for (final priority in const [
                   ('Rendah', TaskTheme.low),
                   ('Sedang', TaskTheme.medium),
                   ('Tinggi', TaskTheme.high),
-                ].indexed) ...[
-                  if (index > 0) const SizedBox(width: AppSpacing.sm),
-                  Expanded(
+                  ('Urgent', TaskDetailTheme.high),
+                ])
+                  SizedBox(
+                    width: 76,
                     child: _PriorityPill(
-                      label: _taskLabel(context, priority.$1),
+                      label: priority.$1 == 'Urgent'
+                          ? context.l10n.taskPriorityUrgent
+                          : _taskLabel(context, priority.$1),
                       color: priority.$2,
                       selected: _priority == priority.$1,
                       onTap: () => setState(() => _priority = priority.$1),
                     ),
                   ),
-                ],
+              ],
+            ),
+            if (department != null) ...[
+              const SizedBox(height: AppSpacing.compact),
+              _SheetLabel(context.l10n.taskMembers),
+              if (department.members.isEmpty)
+                Text(context.l10n.taskNoMembers, style: TaskTheme.fieldHint)
+              else
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final member in department.members)
+                      FilterChip(
+                        label: Text(member.name),
+                        selected: _memberIds.contains(member.id),
+                        selectedColor: TaskTheme.primary.withValues(
+                          alpha: 0.25,
+                        ),
+                        onSelected: (selected) => setState(
+                          () => selected
+                              ? _memberIds.add(member.id)
+                              : _memberIds.remove(member.id),
+                        ),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: AppSpacing.compact),
+              _SheetLabel(context.l10n.taskCategories),
+              if (categories != null)
+                categories.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (_, _) => TextButton(
+                    onPressed: () => ref.invalidate(
+                      taskCategoryOptionsProvider(department.id),
+                    ),
+                    child: Text(context.l10n.taskDepartmentError),
+                  ),
+                  data: (items) => items.isEmpty
+                      ? Text(
+                          context.l10n.taskNoCategories,
+                          style: TaskTheme.fieldHint,
+                        )
+                      : Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            for (final category in items)
+                              FilterChip(
+                                label: Text(category.name),
+                                selected: _categoryIds.contains(category.id),
+                                selectedColor: TaskTheme.primary.withValues(
+                                  alpha: 0.25,
+                                ),
+                                onSelected: (selected) => setState(
+                                  () => selected
+                                      ? _categoryIds.add(category.id)
+                                      : _categoryIds.remove(category.id),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+            ],
+            const SizedBox(height: AppSpacing.compact),
+            _SheetLabel(context.l10n.taskAttachmentsTitle),
+            for (final (index, attachment) in _attachments.indexed)
+              _AttachmentTile(
+                attachment: attachment,
+                onRemove: _saving
+                    ? null
+                    : () => setState(() => _attachments.removeAt(index)),
+              ),
+            if (_uploading) const LinearProgressIndicator(),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _saving || _uploading
+                        ? null
+                        : () => unawaited(_uploadFile()),
+                    icon: const Icon(Icons.upload_file_rounded, size: 18),
+                    label: Text(context.l10n.taskUploadFile),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _saving ? null : () => unawaited(_addLink()),
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: Text(context.l10n.taskAddLink),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.compact),
@@ -862,8 +1164,16 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
                   shape: const StadiumBorder(),
                   elevation: 0,
                 ),
-                onPressed: canSave ? widget.onSaved : null,
-                icon: const Icon(Icons.check_rounded, size: 16),
+                onPressed: canSave ? () => unawaited(_save(department)) : null,
+                icon: _saving
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: TaskTheme.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_rounded, size: 16),
                 label: Text(context.l10n.taskSave, style: TaskTheme.saveText),
               ),
             ),
@@ -872,6 +1182,171 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
       ),
     );
   }
+}
+
+class _AddLinkDialog extends StatefulWidget {
+  const _AddLinkDialog();
+
+  @override
+  State<_AddLinkDialog> createState() => _AddLinkDialogState();
+}
+
+class _AddLinkDialogState extends State<_AddLinkDialog> {
+  final _name = TextEditingController();
+  final _url = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    super.dispose();
+  }
+
+  bool get _valid {
+    final uri = Uri.tryParse(_url.text.trim());
+    return _name.text.trim().isNotEmpty &&
+        uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.l10n.taskAddLink),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _name,
+          decoration: InputDecoration(labelText: context.l10n.taskLinkName),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          controller: _url,
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(labelText: context.l10n.taskLinkUrl),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(context.l10n.taskCancel),
+      ),
+      FilledButton(
+        onPressed: _valid
+            ? () => Navigator.of(context).pop(
+                TaskAttachment(
+                  name: _name.text.trim(),
+                  url: _url.text.trim(),
+                  type: TaskAttachment.typeOf(_url.text.trim()),
+                ),
+              )
+            : null,
+        child: Text(context.l10n.taskAddAction),
+      ),
+    ],
+  );
+}
+
+/// Baris attachment (form & detail): ikon jenis, nama, dan URL.
+class _AttachmentTile extends StatelessWidget {
+  const _AttachmentTile({required this.attachment, this.onRemove, this.onTap});
+
+  final TaskAttachment attachment;
+  final VoidCallback? onRemove;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Material(
+        color: dark ? TaskDetailTheme.surface : AppColors.lightSurface,
+        borderRadius: TaskDetailTheme.rowRadius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: TaskDetailTheme.rowRadius,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: TaskDetailTheme.iconRadius,
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: attachment.isImage
+                        ? Image.network(
+                            attachment.url,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const _AttachmentIcon(
+                              icon: Icons.image_outlined,
+                            ),
+                          )
+                        : _AttachmentIcon(
+                            icon: attachment.isPdf
+                                ? Icons.picture_as_pdf_outlined
+                                : attachment.objectKey == null
+                                ? Icons.link_rounded
+                                : Icons.insert_drive_file_outlined,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        attachment.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TaskDetailTheme.subtask.copyWith(
+                          color: dark
+                              ? TaskDetailTheme.white
+                              : AppColors.lightText,
+                        ),
+                      ),
+                      Text(
+                        attachment.url,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TaskDetailTheme.label,
+                      ),
+                    ],
+                  ),
+                ),
+                if (onRemove != null)
+                  IconButton(
+                    tooltip: context.l10n.taskCancel,
+                    onPressed: onRemove,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: AppColors.danger,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AttachmentIcon extends StatelessWidget {
+  const _AttachmentIcon({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: TaskDetailTheme.blueTint,
+    child: Icon(icon, size: 20, color: TaskDetailTheme.blueText),
+  );
 }
 
 class _SheetLabel extends StatelessWidget {
@@ -1170,6 +1645,21 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
   final _toggledSubtasks = <int>{};
   bool _isSaving = false;
 
+  Future<void> _openAttachment(TaskAttachment file) async {
+    final uri = Uri.tryParse(file.url);
+    final opened =
+        uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      showAppSnackBar(
+        context,
+        context.l10n.taskOpenFailed,
+        type: AppSnackType.error,
+      );
+    }
+  }
+
   String _dueLabel(DateTime due) {
     final local = due.toLocal();
     final now = DateTime.now();
@@ -1446,23 +1936,39 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
                             ),
                           ],
                         ],
-                        if (item.attachments > 0) ...[
-                          const SizedBox(height: 18),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.attach_file_rounded,
-                                size: 17,
-                                color: TaskDetailTheme.muted,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                context.l10n.taskAttachments(item.attachments),
-                                style: TaskDetailTheme.label,
-                              ),
-                            ],
+                        const SizedBox(height: 20),
+                        _DetailSection(
+                          title: context.l10n.taskMembers,
+                          empty: context.l10n.taskNoMembers,
+                          chips: item.memberNames,
+                          color: TaskDetailTheme.blueText,
+                        ),
+                        const SizedBox(height: 18),
+                        _DetailSection(
+                          title: context.l10n.taskCategories,
+                          empty: context.l10n.taskNoCategories,
+                          chips: item.categories,
+                          color: TaskTheme.medium,
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          context.l10n.taskAttachmentsTitle,
+                          style: TaskDetailTheme.section.copyWith(
+                            color: foreground,
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (item.files.isEmpty)
+                          Text(
+                            context.l10n.taskNoAttachments,
+                            style: TaskDetailTheme.label,
+                          )
+                        else
+                          for (final file in item.files)
+                            _AttachmentTile(
+                              attachment: file,
+                              onTap: () => unawaited(_openAttachment(file)),
+                            ),
                       ],
                     );
                   },
@@ -1589,6 +2095,48 @@ class _SubtaskRow extends StatelessWidget {
   }
 }
 
+/// Bagian detail berisi chip (anggota/kategori) seperti detail di web.
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({
+    required this.title,
+    required this.empty,
+    required this.chips,
+    required this.color,
+  });
+
+  final String title;
+  final String empty;
+  final List<String> chips;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TaskDetailTheme.section.copyWith(
+            color: dark ? TaskDetailTheme.white : AppColors.lightText,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (chips.isEmpty)
+          Text(empty, style: TaskDetailTheme.label)
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final chip in chips) _TintedChip(label: chip, color: color),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 class _TintedChip extends StatelessWidget {
   const _TintedChip({required this.label, required this.color});
   final String label;
@@ -1630,6 +2178,14 @@ class _InfoPanel extends StatelessWidget {
     ),
     child: Column(
       children: [
+        if (item.startDate case final start?) ...[
+          _InfoRow(
+            icon: Icons.event_outlined,
+            label: context.l10n.taskStartDate,
+            value: DateFormat('dd MMM yyyy', 'id_ID').format(start.toLocal()),
+          ),
+          const Divider(height: 10, color: TaskDetailTheme.border, indent: 48),
+        ],
         _InfoRow(
           icon: Icons.calendar_today_outlined,
           label: context.l10n.taskDue,

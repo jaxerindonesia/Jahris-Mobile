@@ -1,22 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
+import '../../core/network/dio_client.dart';
 import 'model.dart';
 import 'service.dart';
 
 final holidayServiceProvider = Provider<HolidayService>((ref) {
   if (Env.useMock) return const MockHolidayService();
-  return ApiHolidayService(
-    Dio(
-      BaseOptions(
-        baseUrl: Env.holidayApiBaseUrl,
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
-        headers: const {'Accept': 'application/json'},
-      ),
-    ),
-  );
+  return ApiHolidayService(ref.watch(dioProvider));
 });
 
 final holidayProvider = AsyncNotifierProvider<HolidayController, HolidayState>(

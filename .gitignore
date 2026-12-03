@@ -63,3 +63,6 @@ google-services.json
 .tmp_*
 /nul
 /test/failures/
+
+# Konfigurasi Firebase lokal (lihat firebase.example.json)
+firebase.json

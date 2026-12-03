@@ -12,7 +12,16 @@ abstract interface class AuthService {
     bool rememberMe = false,
   });
   Future<AuthUser> me();
-  Future<void> forgotPassword(String email);
+
+  /// POST /auth/forgot-password → `resetToken` untuk langkah reset.
+  Future<String> forgotPassword(String email);
+
+  /// POST /auth/reset-password dengan kode OTP dari email.
+  Future<void> resetPassword({
+    required String resetToken,
+    required String code,
+    required String newPassword,
+  });
   Future<void> logout(String? refreshToken);
   Future<void> changeRequiredPassword({
     required String email,
@@ -71,12 +80,27 @@ class ApiAuthService implements AuthService {
   }
 
   @override
-  Future<void> forgotPassword(String email) async {
-    await _dio.post<void>(
+  Future<String> forgotPassword(String email) async {
+    final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.authForgotPassword,
       data: {'email': email},
     );
+    final token = response.data?['resetToken'];
+    if (token is! String || token.isEmpty) {
+      throw const FormatException('resetToken tidak tersedia.');
+    }
+    return token;
   }
+
+  @override
+  Future<void> resetPassword({
+    required String resetToken,
+    required String code,
+    required String newPassword,
+  }) => _dio.post<void>(
+    ApiEndpoints.authResetPassword,
+    data: {'resetToken': resetToken, 'code': code, 'newPassword': newPassword},
+  );
 
   @override
   Future<void> logout(String? refreshToken) async {
@@ -257,8 +281,19 @@ class MockAuthService implements AuthService {
   }
 
   @override
-  Future<void> forgotPassword(String email) async {
+  Future<String> forgotPassword(String email) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
+    return 'mock-reset-token';
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String resetToken,
+    required String code,
+    required String newPassword,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (code != '123456') throw StateError('Kode reset tidak valid.');
   }
 
   @override

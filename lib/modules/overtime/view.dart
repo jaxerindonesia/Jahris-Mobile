@@ -1,12 +1,16 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/overtime_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/list_states.dart';
+import '../face/model.dart';
 import 'model.dart';
 import 'provider.dart';
 
@@ -96,11 +100,7 @@ class OvertimeView extends ConsumerWidget {
                       foregroundColor: OvertimeTheme.white,
                       shape: const StadiumBorder(),
                     ),
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Pengajuan lembur belum tersedia.'),
-                      ),
-                    ),
+                    onPressed: () => _showRequestForm(context),
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: const Text(
                       'Ajukan Lembur',
@@ -112,6 +112,136 @@ class OvertimeView extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showRequestForm(BuildContext context) {
+    final palette = _OvertimePalette.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: palette.tile,
+      builder: (_) => const _RequestForm(),
+    );
+  }
+}
+
+/// Menampilkan hasil aksi lembur sebagai snackbar bergaya JAHRIS.
+void _notify(BuildContext context, OvertimeActionResult result) {
+  if (!context.mounted) return;
+  showAppSnackBar(
+    context,
+    result.message,
+    type: result.ok ? AppSnackType.success : AppSnackType.error,
+  );
+}
+
+Future<FaceVerifyResult?> _verifyFace(
+  BuildContext context,
+  FaceFlowArgs args,
+) => context.push<FaceVerifyResult>('/face/verify', extra: args);
+
+class _RequestForm extends ConsumerStatefulWidget {
+  const _RequestForm();
+
+  @override
+  ConsumerState<_RequestForm> createState() => _RequestFormState();
+}
+
+class _RequestFormState extends ConsumerState<_RequestForm> {
+  final _description = TextEditingController();
+  DateTime _date = DateTime.now();
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 1, now.month, now.day),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _submit() async {
+    setState(() => _submitting = true);
+    final result = await ref
+        .read(overtimeProvider.notifier)
+        .request(date: _date, description: _description.text);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (result.ok) Navigator.of(context).pop();
+    _notify(context, result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _OvertimePalette.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Ajukan Lembur',
+            style: OvertimeTheme.title.copyWith(color: palette.text),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Setelah diajukan, lakukan check in lembur pada tanggal tersebut.',
+            style: OvertimeTheme.tileNote.copyWith(color: palette.muted),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            onPressed: _submitting ? null : _pickDate,
+            icon: const Icon(Icons.event_rounded, size: 18),
+            label: Text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_date)),
+          ),
+          const SizedBox(height: AppSpacing.compact),
+          TextField(
+            controller: _description,
+            enabled: !_submitting,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Keterangan pekerjaan',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: OvertimeTheme.primary,
+                foregroundColor: OvertimeTheme.white,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: _submitting ? null : _submit,
+              child: _submitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Kirim Pengajuan', style: OvertimeTheme.button),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -208,7 +338,12 @@ class _Content extends ConsumerWidget {
   const _Content({required this.data});
   final OvertimeState data;
 
-  static const _filters = ['Semua', 'Menunggu', 'Disetujui'];
+  /// Label tab → kode status backend.
+  static const _filters = {
+    'Semua': '',
+    'Menunggu': 'PENDING',
+    'Disetujui': 'APPROVED',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -250,10 +385,14 @@ class _Content extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           _SegmentedFilter(
-            filters: _filters,
-            current: data.status.isEmpty ? 'Semua' : data.status,
-            onSelected: (label) =>
-                controller.filter(label == 'Semua' ? '' : label),
+            filters: _filters.keys.toList(),
+            current: _filters.entries
+                .firstWhere(
+                  (entry) => entry.value == data.status,
+                  orElse: () => _filters.entries.first,
+                )
+                .key,
+            onSelected: (label) => controller.filter(_filters[label] ?? ''),
           ),
           const SizedBox(height: AppSpacing.md),
           if (data.items.isEmpty)
@@ -270,7 +409,12 @@ class _Content extends ConsumerWidget {
             )
           else
             for (final item in data.items) ...[
-              _HistoryCard(item: item, palette: palette),
+              _HistoryCard(
+                item: item,
+                palette: palette,
+                currentUserId: data.currentUserId,
+                busy: data.isBusy,
+              ),
               const SizedBox(height: AppSpacing.compact),
             ],
           if (data.hasMore)
@@ -295,23 +439,12 @@ class _Content extends ConsumerWidget {
 
 enum _Status { pending, approved, rejected, other }
 
-_Status _statusKind(String? value) {
-  final status = (value ?? '').toLowerCase();
-  if (status.contains('setuju') || status.contains('approve')) {
-    return _Status.approved;
-  }
-  if (status.contains('tolak') || status.contains('reject')) {
-    return _Status.rejected;
-  }
-  if (status.contains('nunggu') ||
-      status.contains('tunggu') ||
-      status.contains('pending') ||
-      status.contains('submit') ||
-      status.contains('ajukan')) {
-    return _Status.pending;
-  }
-  return _Status.other;
-}
+_Status _statusKind(String? value) => switch (OvertimeStatus.parse(value)) {
+  OvertimeStatus.approved => _Status.approved,
+  OvertimeStatus.rejected => _Status.rejected,
+  OvertimeStatus.pending || OvertimeStatus.checkedIn => _Status.pending,
+  OvertimeStatus.draft || OvertimeStatus.unknown => _Status.other,
+};
 
 bool _isLight(BuildContext context) =>
     Theme.of(context).brightness == Brightness.light;
@@ -482,14 +615,161 @@ class _SegmentedFilter extends StatelessWidget {
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.item, required this.palette});
+class _HistoryCard extends ConsumerWidget {
+  const _HistoryCard({
+    required this.item,
+    required this.palette,
+    required this.currentUserId,
+    required this.busy,
+  });
 
   final OvertimeRecord item;
   final _OvertimePalette palette;
+  final String currentUserId;
+  final bool busy;
+
+  Future<void> _checkOut(BuildContext context, WidgetRef ref) async {
+    final attach = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Check Out Lembur'),
+        content: const Text('Lampirkan bukti pekerjaan lembur? (opsional)'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Tanpa Bukti'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Pilih File'),
+          ),
+        ],
+      ),
+    );
+    if (attach == null || !context.mounted) return;
+    String? proofPath;
+    if (attach) {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+      proofPath = picked?.path;
+      if (proofPath == null || !context.mounted) return;
+    }
+    final result = await ref
+        .read(overtimeProvider.notifier)
+        .checkOut(
+          item,
+          (args) => _verifyFace(context, args),
+          proofPath: proofPath,
+        );
+    if (context.mounted) _notify(context, result);
+  }
+
+  Future<void> _reject(BuildContext context, WidgetRef ref) async {
+    final reason = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tolak Lembur'),
+        content: TextField(
+          controller: reason,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Alasan penolakan'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Tolak'),
+          ),
+        ],
+      ),
+    );
+    final text = reason.text;
+    reason.dispose();
+    if (confirmed != true || !context.mounted) return;
+    final result = await ref
+        .read(overtimeProvider.notifier)
+        .decide(item, approve: false, reason: text);
+    if (context.mounted) _notify(context, result);
+  }
+
+  List<Widget> _actions(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(overtimeProvider.notifier);
+    Widget button(String label, IconData icon, VoidCallback onPressed) =>
+        TextButton.icon(
+          onPressed: busy ? null : onPressed,
+          icon: Icon(icon, size: 16),
+          label: Text(label),
+          style: TextButton.styleFrom(
+            foregroundColor: OvertimeTheme.primary,
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        );
+    return [
+      if (item.canCheckIn(currentUserId))
+        button('Check In Lembur', Icons.login_rounded, () async {
+          final result = await controller.checkIn(
+            item,
+            (args) => _verifyFace(context, args),
+          );
+          if (context.mounted) _notify(context, result);
+        }),
+      if (item.canCheckOut(currentUserId))
+        button(
+          'Check Out Lembur',
+          Icons.logout_rounded,
+          () => _checkOut(context, ref),
+        ),
+      if (item.isOwnedBy(currentUserId) &&
+          item.statusKind == OvertimeStatus.draft)
+        button('Hapus', Icons.delete_outline_rounded, () async {
+          final result = await controller.delete(item);
+          if (context.mounted) _notify(context, result);
+        }),
+      if (item.canDecide(currentUserId)) ...[
+        button('Setujui', Icons.check_rounded, () async {
+          // Backend mewajibkan metode bayar saat persetujuan terakhir.
+          final payMethod = await showDialog<String>(
+            context: context,
+            builder: (dialogContext) => SimpleDialog(
+              title: const Text('Metode Pembayaran Lembur'),
+              children: [
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(dialogContext).pop('PER_HOUR'),
+                  child: const Text('Per jam'),
+                ),
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(dialogContext).pop('PER_DAY'),
+                  child: const Text('Per hari'),
+                ),
+              ],
+            ),
+          );
+          if (payMethod == null) return;
+          final result = await controller.decide(
+            item,
+            approve: true,
+            payMethod: payMethod,
+          );
+          if (context.mounted) _notify(context, result);
+        }),
+        button('Tolak', Icons.close_rounded, () => _reject(context, ref)),
+      ],
+    ];
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actions = _actions(context, ref);
+    final showName =
+        item.employeeName != null && !item.isOwnedBy(currentUserId);
     final statusColor = _statusColor(context, item.status);
     final statusFill = _statusFill(context, item.status);
     final range =
@@ -512,11 +792,7 @@ class _HistoryCard extends StatelessWidget {
               borderRadius: OvertimeTheme.iconRadius,
               color: statusFill,
             ),
-            child: Icon(
-              Icons.timer_outlined,
-              color: statusColor,
-              size: 18,
-            ),
+            child: Icon(Icons.timer_outlined, color: statusColor, size: 18),
           ),
           const SizedBox(width: AppSpacing.compact),
           Expanded(
@@ -532,6 +808,15 @@ class _HistoryCard extends StatelessWidget {
                         ).format(item.date!),
                   style: OvertimeTheme.tileTitle.copyWith(color: palette.text),
                 ),
+                if (showName) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    item.employeeName!,
+                    style: OvertimeTheme.tileNote.copyWith(
+                      color: palette.muted,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   range,
@@ -548,6 +833,19 @@ class _HistoryCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (item.rejectReason case final reason?) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Alasan: $reason',
+                    style: OvertimeTheme.tileNote.copyWith(
+                      color: _statusColor(context, item.status),
+                    ),
+                  ),
+                ],
+                if (actions.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(spacing: AppSpacing.xs, children: actions),
+                ],
               ],
             ),
           ),
@@ -562,10 +860,8 @@ class _HistoryCard extends StatelessWidget {
               borderRadius: OvertimeTheme.pillRadius,
             ),
             child: Text(
-              item.status ?? 'Belum diketahui',
-              style: OvertimeTheme.status.copyWith(
-                color: statusColor,
-              ),
+              item.statusLabel,
+              style: OvertimeTheme.status.copyWith(color: statusColor),
             ),
           ),
         ],

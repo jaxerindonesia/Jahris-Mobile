@@ -7,6 +7,7 @@ import '../../core/storage/secure_storage.dart';
 import '../../core/utils/validators.dart';
 import '../face/model.dart';
 import '../face/provider.dart';
+import '../notification/provider.dart';
 import 'model.dart';
 import 'service.dart';
 
@@ -142,27 +143,63 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<bool> forgotPassword() async {
+  /// Meminta kode reset ke email. Mengembalikan `resetToken` bila berhasil.
+  Future<String?> forgotPassword() async {
     final email = ref.read(loginFormProvider).email.trim();
     final error = Validators.email(email);
     if (error != null) {
       state = AuthState.unauthenticated(errorMessage: error);
-      return false;
+      return null;
     }
     try {
-      await ref.read(authServiceProvider).forgotPassword(email);
-      return true;
-    } catch (_) {
-      state = const AuthState.unauthenticated(
-        errorMessage: 'Permintaan reset password gagal dikirim.',
+      return await ref.read(authServiceProvider).forgotPassword(email);
+    } on Exception catch (error) {
+      state = AuthState.unauthenticated(
+        errorMessage: networkErrorMessage(
+          error,
+          fallback: 'Permintaan reset password gagal dikirim.',
+        ),
       );
-      return false;
+      return null;
+    }
+  }
+
+  /// Reset password dengan kode OTP. Mengembalikan pesan error, atau null
+  /// bila berhasil.
+  Future<String?> resetPassword({
+    required String resetToken,
+    required String code,
+    required String newPassword,
+    required String confirmation,
+  }) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      return 'Kode reset wajib 6 digit angka.';
+    }
+    if (newPassword != confirmation) {
+      return 'Konfirmasi password tidak sama.';
+    }
+    try {
+      await ref
+          .read(authServiceProvider)
+          .resetPassword(
+            resetToken: resetToken,
+            code: code.trim(),
+            newPassword: newPassword,
+          );
+      return null;
+    } on StateError catch (error) {
+      return error.message;
+    } on Exception catch (error) {
+      return networkErrorMessage(error, fallback: 'Reset password gagal.');
     }
   }
 
   Future<void> logout() async {
     final storage = ref.read(secureStorageProvider);
     try {
+      // Hapus token push selagi sesi masih valid agar HP ini tidak lagi
+      // menerima notifikasi akun yang keluar.
+      await ref.read(pushProvider.notifier).detach();
       await ref.read(authServiceProvider).logout(null);
     } finally {
       await storage.clearSession();

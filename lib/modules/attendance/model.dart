@@ -10,9 +10,15 @@ class AttendanceRecord {
     this.checkOut,
     this.branchName = '-',
     this.faceVerified = false,
+    this.breakIn,
+    this.breakOut,
   });
 
   final String id;
+
+  /// Sesi istirahat pertama (backend membatasi satu kali per hari).
+  final DateTime? breakIn;
+  final DateTime? breakOut;
   final String employeeName;
   final DateTime date;
   final DateTime? checkIn;
@@ -64,6 +70,8 @@ class AttendanceRecord {
       branchName: json['branchName'] as String? ?? '-',
       faceVerified:
           json['checkInFaceImage'] != null || json['checkOutFaceImage'] != null,
+      breakIn: _firstBreak(json['breakSessions'], 'breakIn'),
+      breakOut: _firstBreak(json['breakSessions'], 'breakOut'),
     );
   }
 
@@ -79,6 +87,42 @@ class AttendanceRecord {
   };
 }
 
+DateTime? _firstBreak(dynamic sessions, String key) {
+  if (sessions is! List || sessions.isEmpty) return null;
+  final first = sessions.first;
+  return first is Map ? _apiDateTime(first[key]) : null;
+}
+
+/// Aksi absensi yang tersedia di backend.
+enum AttendanceAction {
+  checkIn('check-in'),
+  checkOut('check-out'),
+  breakIn('break-in'),
+  breakOut('break-out');
+
+  const AttendanceAction(this.faceMode);
+
+  /// Nilai `mode` untuk POST /face-recognition/verify.
+  final String faceMode;
+
+  bool get isBreak => this == breakIn || this == breakOut;
+  bool get isIn => this == checkIn || this == breakIn;
+
+  String get label => switch (this) {
+    checkIn => 'Check In',
+    checkOut => 'Check Out',
+    breakIn => 'Mulai Istirahat',
+    breakOut => 'Selesai Istirahat',
+  };
+
+  String get successMessage => switch (this) {
+    checkIn => 'Check In berhasil dan terverifikasi wajah.',
+    checkOut => 'Check Out berhasil dan terverifikasi wajah.',
+    breakIn => 'Istirahat dimulai.',
+    breakOut => 'Istirahat selesai.',
+  };
+}
+
 DateTime? _apiDateTime(dynamic value) {
   if (value is! String || value.isEmpty) return null;
   final parsed = DateTime.tryParse(value);
@@ -88,14 +132,15 @@ DateTime? _apiDateTime(dynamic value) {
 
 class AttendanceCheckRequest {
   const AttendanceCheckRequest({
-    required this.isIn,
+    required this.action,
     required this.latitude,
     required this.longitude,
     required this.accuracy,
     required this.employeeId,
   });
 
-  final bool isIn;
+  final AttendanceAction action;
+  bool get isIn => action.isIn;
   final double latitude;
   final double longitude;
   final double accuracy;
@@ -122,6 +167,9 @@ class AttendanceConfig {
   final double longitude;
   final double radiusMeters;
   final Map<String, dynamic> raw;
+
+  bool get breakEnabled => raw['breakEnabled'] == true;
+  bool get breakFaceCaptureEnabled => raw['breakFaceCaptureEnabled'] == true;
 
   // Terverifikasi dari GET /attendance-config pada 22 Oktober 2026.
   // Catatan: endpoint tidak mengembalikan koordinat cabang (lat/lng/radius),
@@ -190,6 +238,8 @@ class AttendanceState {
     this.to,
     this.checkIn,
     this.checkOut,
+    this.breakIn,
+    this.breakOut,
     this.distanceMeters,
     this.message,
     this.isChecking = false,
@@ -207,6 +257,8 @@ class AttendanceState {
   final DateTime? to;
   final DateTime? checkIn;
   final DateTime? checkOut;
+  final DateTime? breakIn;
+  final DateTime? breakOut;
   final double? distanceMeters;
   final String? message;
   final bool isChecking;
@@ -226,7 +278,22 @@ class AttendanceState {
   AttendanceMonthlySummary get monthlySummary =>
       AttendanceMonthlySummary.fromRecords(monthRecords);
   bool get isWorking => checkIn != null && checkOut == null;
-  String get todayStatus => isWorking
+  bool get isOnBreak => isWorking && breakIn != null && breakOut == null;
+
+  /// Aksi utama tombol absen; null bila absensi hari ini sudah selesai.
+  AttendanceAction? get nextAction {
+    if (checkIn == null) return AttendanceAction.checkIn;
+    if (checkOut != null) return null;
+    if (isOnBreak) return AttendanceAction.breakOut;
+    return AttendanceAction.checkOut;
+  }
+
+  /// Istirahat hanya bisa dimulai sekali per hari, setelah check in.
+  bool get canStartBreak => config.breakEnabled && isWorking && breakIn == null;
+
+  String get todayStatus => isOnBreak
+      ? 'Istirahat'
+      : isWorking
       ? 'Sedang Bekerja'
       : checkOut != null
       ? 'Selesai'
@@ -251,6 +318,8 @@ class AttendanceState {
     DateTime? to,
     DateTime? checkIn,
     DateTime? checkOut,
+    DateTime? breakIn,
+    DateTime? breakOut,
     double? distanceMeters,
     String? message,
     bool clearMessage = false,
@@ -269,6 +338,8 @@ class AttendanceState {
       to: to ?? this.to,
       checkIn: checkIn ?? this.checkIn,
       checkOut: checkOut ?? this.checkOut,
+      breakIn: breakIn ?? this.breakIn,
+      breakOut: breakOut ?? this.breakOut,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       message: clearMessage ? null : message ?? this.message,
       isChecking: isChecking ?? this.isChecking,

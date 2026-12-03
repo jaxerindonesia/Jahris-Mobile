@@ -54,6 +54,27 @@ class ModuleScaffold extends ConsumerWidget {
     final unreadCount = notificationCount > 0
         ? notificationCount
         : ref.watch(notificationProvider).value?.unreadCount ?? 0;
+    // Tombol Back di halaman tab utama kembali ke Home, bukan menutup aplikasi.
+    final router = GoRouter.maybeOf(context);
+    final onRootTab =
+        router != null &&
+        !router.canPop() &&
+        router.state.matchedLocation != '/dashboard';
+    return PopScope(
+      canPop: !onRootTab,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/dashboard');
+      },
+      child: _buildScaffold(context, ref, user, unreadCount),
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context,
+    WidgetRef ref,
+    AuthUser? user,
+    int unreadCount,
+  ) {
     return Scaffold(
       extendBody: currentIndex != null,
       floatingActionButton: floatingActionButton,

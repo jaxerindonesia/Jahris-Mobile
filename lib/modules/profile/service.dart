@@ -8,7 +8,6 @@ import 'model.dart';
 abstract interface class ProfileService {
   Future<UserProfile> getProfile();
   Future<UserProfile> updateProfile(UserProfile profile);
-  Future<UserProfile> switchTenant(String tenantId);
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -60,15 +59,6 @@ class ApiProfileService implements ProfileService {
     // Respons PUT pada beberapa versi API hanya berisi field yang berubah.
     // Muat ulang detail agar profil lokal selalu lengkap dan konsisten.
     return getProfile();
-  }
-
-  @override
-  Future<UserProfile> switchTenant(String tenantId) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      ApiEndpoints.authSwitchTenant,
-      data: {'tenantId': tenantId},
-    );
-    return UserProfile.fromJson(_userData(response.data));
   }
 
   @override
@@ -206,14 +196,6 @@ class MockProfileService implements ProfileService {
   Future<UserProfile> updateProfile(UserProfile profile) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     _profile = profile;
-    return _profile;
-  }
-
-  @override
-  Future<UserProfile> switchTenant(String tenantId) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    final tenant = _profile.tenants.firstWhere((item) => item.id == tenantId);
-    _profile = _profile.copyWith(tenant: tenant);
     return _profile;
   }
 

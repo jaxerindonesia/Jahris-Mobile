@@ -740,10 +740,14 @@ class LeaveDetailView extends ConsumerWidget {
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.nav)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.nav),
+        ),
       ),
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
@@ -767,9 +771,7 @@ class LeaveDetailView extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                approve
-                    ? 'Pastikan detail pengajuan sudah sesuai.'
-                    : 'Berikan alasan yang jelas agar karyawan tahu langkah berikutnya.',
+                approve ? 'Pastikan detail pengajuan sudah sesuai.' : 'Berikan alasan yang jelas agar karyawan tahu langkah berikutnya.',
                 style: Theme.of(sheetContext).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -783,15 +785,22 @@ class LeaveDetailView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.employeeName, style: Theme.of(sheetContext).textTheme.titleMedium),
+                    Text(
+                      item.employeeName,
+                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text('${AppFormatters.date(item.startDate)} – ${AppFormatters.date(item.endDate)}'),
+                    Text(
+                      '${AppFormatters.date(item.startDate)} – ${AppFormatters.date(item.endDate)}',
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(approve ? 'Catatan (opsional)' : 'Alasan penolakan',
-                  style: Theme.of(sheetContext).textTheme.labelLarge),
+              Text(
+                approve ? 'Catatan (opsional)' : 'Alasan penolakan',
+                style: Theme.of(sheetContext).textTheme.labelLarge,
+              ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 autofocus: false,
@@ -802,7 +811,9 @@ class LeaveDetailView extends ConsumerWidget {
                 decoration: InputDecoration(
                   hintText: approve ? 'Tulis catatan untuk karyawan' : 'Contoh: Jadwal tim pada tanggal tersebut belum memungkinkan',
                   alignLabelWithHint: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -817,7 +828,11 @@ class LeaveDetailView extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: FilledButton(
-                      style: approve ? null : FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                      style: approve
+                          ? null
+                          : FilledButton.styleFrom(
+                              backgroundColor: AppColors.danger,
+                            ),
                       onPressed: () => Navigator.pop(sheetContext, true),
                       child: Text(approve ? 'Setujui' : 'Tolak pengajuan'),
                     ),
