@@ -734,24 +734,99 @@ class LeaveDetailView extends ConsumerWidget {
     bool approve,
   ) async {
     var note = '';
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(approve ? 'Setujui cuti?' : 'Tolak cuti?'),
-        content: TextField(
-          onChanged: (value) => note = value,
-          decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.nav)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: AppSizes.touchTarget,
+                  height: AppSpacing.xs,
+                  decoration: BoxDecoration(
+                    color: Theme.of(sheetContext).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                approve ? 'Setujui pengajuan cuti' : 'Tolak pengajuan cuti',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                approve
+                    ? 'Pastikan detail pengajuan sudah sesuai.'
+                    : 'Berikan alasan yang jelas agar karyawan tahu langkah berikutnya.',
+                style: Theme.of(sheetContext).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.softFill(sheetContext),
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.employeeName, style: Theme.of(sheetContext).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('${AppFormatters.date(item.startDate)} – ${AppFormatters.date(item.endDate)}'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Text(approve ? 'Catatan (opsional)' : 'Alasan penolakan',
+                  style: Theme.of(sheetContext).textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                autofocus: false,
+                minLines: 3,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (value) => note = value,
+                decoration: InputDecoration(
+                  hintText: approve ? 'Tulis catatan untuk karyawan' : 'Contoh: Jadwal tim pada tanggal tersebut belum memungkinkan',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(sheetContext, false),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: FilledButton(
+                      style: approve ? null : FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                      onPressed: () => Navigator.pop(sheetContext, true),
+                      child: Text(approve ? 'Setujui' : 'Tolak pengajuan'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(approve ? 'Setujui' : 'Tolak'),
-          ),
-        ],
       ),
     );
     if (confirmed == true) {

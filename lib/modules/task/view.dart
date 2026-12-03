@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/task_theme.dart';
 import '../../core/theme/task_detail_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -95,8 +96,10 @@ class TaskView extends ConsumerWidget {
         child: _NewTaskSheet(
           onSaved: () {
             Navigator.of(sheetContext).pop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(context.l10n.taskSavedReady)),
+            showAppSnackBar(
+              context,
+              context.l10n.taskSavedReady,
+              type: AppSnackType.success,
             );
           },
         ),
@@ -1199,16 +1202,14 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
     }
     if (!mounted) return;
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? status == 'Selesai'
-                    ? context.l10n.taskMarkedDone
-                    : context.l10n.taskStatusUpdated
-              : context.l10n.taskStatusFailed,
-        ),
-      ),
+    showAppSnackBar(
+      context,
+      success
+          ? status == 'Selesai'
+                ? context.l10n.taskMarkedDone
+                : context.l10n.taskStatusUpdated
+          : context.l10n.taskStatusFailed,
+      type: success ? AppSnackType.success : AppSnackType.error,
     );
   }
 

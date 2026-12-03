@@ -75,51 +75,88 @@ class _EmployeeContent extends ConsumerWidget {
             textInputAction: TextInputAction.search,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search_rounded),
-              labelText: 'Cari nama atau NIK',
+              hintText: 'Cari nama atau NIK',
             ),
             onSubmitted: controller.search,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.lg),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: data.departmentFilter,
-                  decoration: const InputDecoration(labelText: 'Departemen'),
-                  items: ['Semua', ...data.departments.map((item) => item.name)]
-                      .map(
-                        (value) =>
-                            DropdownMenuItem(value: value, child: Text(value)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) controller.filter(department: value);
-                  },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Departemen',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    DropdownButtonFormField<String>(
+                      initialValue: data.departmentFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(),
+                      items:
+                          [
+                                'Semua',
+                                ...data.departments.map((item) => item.name),
+                              ]
+                              .map(
+                                (value) => DropdownMenuItem(
+                                  value: value,
+                                  child: Text(
+                                    value,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                      onChanged: (value) {
+                        if (value != null) controller.filter(department: value);
+                      },
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: data.statusFilter,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                  items: const ['Semua', 'Aktif', 'Tidak Aktif']
-                      .map(
-                        (value) =>
-                            DropdownMenuItem(value: value, child: Text(value)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) controller.filter(status: value);
-                  },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Status',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    DropdownButtonFormField<String>(
+                      initialValue: data.statusFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(),
+                      items: const ['Semua', 'Aktif', 'Tidak Aktif']
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) controller.filter(status: value);
+                      },
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => _openActions(context, ref, data),
-            icon: const Icon(Icons.more_horiz_rounded),
-            label: const Text('Aksi'),
+          const SizedBox(height: AppSpacing.md),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => _openActions(context, ref, data),
+              icon: const Icon(Icons.more_horiz_rounded),
+              label: const Text('Aksi lainnya'),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           if (data.message case final message?) ...[

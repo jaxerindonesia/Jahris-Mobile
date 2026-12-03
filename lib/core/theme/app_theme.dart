@@ -106,8 +106,28 @@ abstract final class AppTheme {
         ),
       ),
       dividerColor: border,
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        elevation: 8,
+        backgroundColor: brightness == Brightness.dark
+            ? AppColors.darkSurfaceRaised
+            : AppColors.lightSurface,
+        contentTextStyle: TextStyle(
+          color: text,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: AppColors.primary,
+        insetPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.navClearance,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: BorderSide(color: border),
+        ),
       ),
     );
   }

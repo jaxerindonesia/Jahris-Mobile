@@ -14,7 +14,13 @@ class ApiTaskService implements TaskService {
   ApiTaskService(this._dio);
   final Dio _dio;
   final Map<String, TaskItem> _cache = {};
-  final Map<String, String> _listIds = {};
+
+  /// Nama list (lowercase) → id list, dipisah per departemen karena setiap
+  /// departemen punya board sendiri dengan list "Done" yang id-nya berbeda.
+  final Map<String, Map<String, String>> _listIdsByDepartment = {};
+
+  /// Id tugas → id departemen pemilik board-nya.
+  final Map<String, String> _taskDepartments = {};
 
   @override
   Future<TaskPage> list({int page = 1, int limit = 10, String? status}) async {
@@ -39,12 +45,14 @@ class ApiTaskService implements TaskService {
       for (final rawList in rawLists.whereType<Map<String, dynamic>>()) {
         final listName = rawList['name']?.toString() ?? 'Berjalan';
         final listId = rawList['id']?.toString() ?? '';
-        _listIds[listName.toLowerCase()] = listId;
+        (_listIdsByDepartment[departmentId] ??= {})[listName.toLowerCase()] =
+            listId;
         final tasks = rawList['tasks'];
         if (tasks is! List) continue;
         for (final task in tasks.whereType<Map<String, dynamic>>()) {
           final item = TaskItem.fromJson({...task, 'status': listName});
           _cache[item.id] = item;
+          _taskDepartments[item.id] = departmentId;
           all.add(item);
         }
       }
@@ -77,12 +85,20 @@ class ApiTaskService implements TaskService {
     final current = await detail(id);
     final data = <String, dynamic>{};
     if (status != null) {
-      final target = _listIds.entries.where((entry) {
-        final key = entry.key;
-        return status == 'Selesai'
-            ? key.contains('done') || key.contains('selesai')
-            : !key.contains('done') && !key.contains('selesai');
-      }).firstOrNull;
+      final departmentLists =
+          _listIdsByDepartment[_taskDepartments[id]] ??
+          const <String, String>{};
+      bool isDone(String key) =>
+          key.contains('done') || key.contains('selesai');
+      bool isToDo(String key) =>
+          key == 'to do' || key == 'todo' || key.contains('belum');
+      final target = status == 'Selesai'
+          ? departmentLists.entries.where((e) => isDone(e.key)).firstOrNull
+          // Buka kembali: utamakan list "To Do", baru list lain non-Done.
+          : departmentLists.entries.where((e) => isToDo(e.key)).firstOrNull ??
+                departmentLists.entries
+                    .where((e) => !isDone(e.key))
+                    .firstOrNull;
       if (target != null) data['listId'] = target.value;
     }
     if (comment != null) {

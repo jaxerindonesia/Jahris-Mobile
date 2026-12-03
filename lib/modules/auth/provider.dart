@@ -66,29 +66,41 @@ class AuthController extends Notifier<AuthState> {
     return const AuthState.checking();
   }
 
+  /// Batas waktu total pemulihan sesi agar splash tidak pernah macet.
+  static const _restoreTimeout = Duration(seconds: 25);
+
   Future<void> restoreSession() async {
     final storage = ref.read(secureStorageProvider);
-    final rememberMe = await storage.readRememberMe();
-    final hasCookieSession = await storage.hasCookieSession();
-    if (!rememberMe || !hasCookieSession) {
-      await storage.clearSession();
-      state = const AuthState.unauthenticated();
-      return;
-    }
-
     try {
-      final user = await ref.read(authServiceProvider).me();
-      state = AuthState.authenticated(
-        user,
-        requiresFaceEnrollment: await _requiresEnrollment(user),
-        requiresPasswordChange: user.mustChangePassword,
-      );
-    } catch (_) {
-      await storage.clearSession();
+      final next = await _restore(storage).timeout(_restoreTimeout);
+      state = next;
+    } on Object {
+      // Storage web bisa gagal dibaca setelah refresh, atau jaringan macet.
+      // Apa pun penyebabnya, status wajib keluar dari `checking`.
+      try {
+        await storage.clearSession();
+      } on Object {
+        // Abaikan: storage memang sedang bermasalah.
+      }
       state = const AuthState.unauthenticated(
         errorMessage: 'Sesi telah berakhir. Silakan masuk kembali.',
       );
     }
+  }
+
+  Future<AuthState> _restore(SecureStorage storage) async {
+    final rememberMe = await storage.readRememberMe();
+    final hasCookieSession = await storage.hasCookieSession();
+    if (!rememberMe || !hasCookieSession) {
+      await storage.clearSession();
+      return const AuthState.unauthenticated();
+    }
+    final user = await ref.read(authServiceProvider).me();
+    return AuthState.authenticated(
+      user,
+      requiresFaceEnrollment: await _requiresEnrollment(user),
+      requiresPasswordChange: user.mustChangePassword,
+    );
   }
 
   Future<void> login() async {
