@@ -8,6 +8,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/leave_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -1364,8 +1365,10 @@ class _LeaveFormPageState extends ConsumerState<_LeaveFormPage> {
     final types = ref.read(submissionTypesProvider).value ?? const [];
     final typeId = _selectedTypeId(types);
     if (typeId == null || typeId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih jenis cuti terlebih dahulu.')),
+      showAppSnackBar(
+        context,
+        'Pilih jenis cuti terlebih dahulu.',
+        type: AppSnackType.error,
       );
       return;
     }
@@ -1380,8 +1383,10 @@ class _LeaveFormPageState extends ConsumerState<_LeaveFormPage> {
         );
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengajuan cuti berhasil dikirim.')),
+      showAppSnackBar(
+        context,
+        'Pengajuan cuti berhasil dikirim.',
+        type: AppSnackType.success,
       );
       Navigator.of(context).pop();
     }

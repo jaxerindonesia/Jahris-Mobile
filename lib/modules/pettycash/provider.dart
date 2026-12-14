@@ -46,9 +46,13 @@ class PettyCashState {
       funds.where((fund) => !fund.isVoid).toList();
 
   /// Dana yang boleh dicatat pemakaiannya oleh pengguna ini.
-  List<PettyCashFund> get recordableFunds => activeFunds
-      .where((fund) => isAdmin || fund.userId == currentUserId)
-      .toList();
+  ///
+  /// Sama seperti web: semua dana aktif yang dikirim API bisa dipilih. API
+  /// sudah membatasi dana per pengguna, jadi pencocokan `userId` di sisi
+  /// aplikasi tidak lagi dipakai (field itu tidak selalu sama dengan id sesi
+  /// sehingga dana lain ikut tersembunyi). Dana dengan saldo diurutkan dulu.
+  List<PettyCashFund> get recordableFunds =>
+      [...activeFunds]..sort((a, b) => b.balance.compareTo(a.balance));
 
   /// Seluruh transaksi (dana masuk + pemakaian), terbaru di atas.
   List<PettyCashRecord> get items {

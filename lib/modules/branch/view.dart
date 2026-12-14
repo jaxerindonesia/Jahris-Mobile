@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/shift_theme.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -106,12 +107,9 @@ class _ShiftScheduleContent extends ConsumerWidget {
                   side: BorderSide(color: palette.buttonBorder),
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Pengajuan tukar shift belum tersedia pada API.',
-                    ),
-                  ),
+                onPressed: () => showAppSnackBar(
+                  context,
+                  'Pengajuan tukar shift belum tersedia pada API.',
                 ),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                 label: Text(

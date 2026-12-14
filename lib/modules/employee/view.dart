@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -707,12 +708,10 @@ class _EmployeeFormState extends ConsumerState<_EmployeeForm> {
     if (enrolled != true) {
       await employeeController.delete(saved.id);
       if (navigationContext.mounted) {
-        ScaffoldMessenger.of(navigationContext).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pendaftaran dibatalkan karena wajah belum didaftarkan.',
-            ),
-          ),
+        showAppSnackBar(
+          navigationContext,
+          'Pendaftaran dibatalkan karena wajah belum didaftarkan.',
+          type: AppSnackType.error,
         );
       }
       oneTimePassword = '';
@@ -730,8 +729,7 @@ class _EmployeeFormState extends ConsumerState<_EmployeeForm> {
 
   void _showFailure(String fallback) {
     final message = ref.read(employeeProvider).value?.message;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message ?? fallback)));
+    showAppSnackBar(context, message ?? fallback, type: AppSnackType.error);
   }
 
   @override
@@ -1141,8 +1139,10 @@ Future<void> _showCreatedAccount(
               ClipboardData(text: 'Email: $email\nPassword: $password'),
             );
             if (dialogContext.mounted) {
-              ScaffoldMessenger.of(dialogContext).showSnackBar(
-                const SnackBar(content: Text('Akun berhasil disalin.')),
+              showAppSnackBar(
+                dialogContext,
+                'Akun berhasil disalin.',
+                type: AppSnackType.success,
               );
             }
           },
@@ -1269,8 +1269,10 @@ class _ResetPasswordDialogState extends ConsumerState<_ResetPasswordDialog> {
     }
     setState(() => _isSaving = false);
     final message = ref.read(employeeProvider).value?.message;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message ?? 'Password gagal direset.')),
+    showAppSnackBar(
+      context,
+      message ?? 'Password gagal direset.',
+      type: AppSnackType.error,
     );
   }
 }

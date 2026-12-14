@@ -45,15 +45,16 @@ class Reimbursement {
     return Reimbursement(
       id: json['id']?.toString() ?? '',
       employeeName: user is Map<String, dynamic>
-          ? user['name'] as String? ?? '-'
+          ? user['name']?.toString() ?? '-'
           : '-',
-      category: json['category'] as String? ?? 'Lainnya',
-      amount: (json['amount'] as num?)?.toInt() ?? 0,
-      date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
-      status: json['status'] as String? ?? 'Menunggu',
-      description: json['description'] as String? ?? '-',
-      receiptPath: json['receiptUrl'] as String?,
-      approvalNote: json['approvalNote'] as String?,
+      category: json['category']?.toString() ?? 'Lainnya',
+      // Prisma Decimal dikirim sebagai string ("50000"), bukan angka.
+      amount: _toInt(json['amount']),
+      date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
+      status: json['status']?.toString() ?? 'Menunggu',
+      description: json['description']?.toString() ?? '-',
+      receiptPath: json['receiptUrl']?.toString(),
+      approvalNote: json['approvalNote']?.toString(),
     );
   }
 
@@ -137,3 +138,9 @@ class ReimburseState {
     message: clearMessage ? null : message ?? this.message,
   );
 }
+
+int _toInt(Object? value) => switch (value) {
+  num() => value.toInt(),
+  String() => num.tryParse(value)?.toInt() ?? 0,
+  _ => 0,
+};

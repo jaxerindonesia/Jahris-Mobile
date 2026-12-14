@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/config/env.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_chip.dart';
@@ -143,7 +144,7 @@ class FaceCameraView extends ConsumerWidget {
                   if (args.mode == FaceFlowMode.verify) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Tidak perlu menekan tombol. Tahan pose sebentar sampai foto terambil otomatis.',
+                      'Tidak perlu menekan tombol. Cukup tengok sedikit, foto terambil otomatis.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -161,13 +162,19 @@ class FaceCameraView extends ConsumerWidget {
                       args.mode == FaceFlowMode.verify) ...[
                     const SizedBox(height: AppSpacing.md),
                     LinearProgressIndicator(
-                      value: state.capturedCount / state.requiredCaptures,
+                      value: args.mode == FaceFlowMode.verify
+                          ? (state.capturedCount - 1).clamp(0, 2) / 2
+                          : state.capturedCount / state.requiredCaptures,
                       minHeight: AppSizes.progress,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '${state.capturedCount} dari ${state.requiredCaptures} frame terambil otomatis',
+                      args.mode == FaceFlowMode.verify
+                          // Frame lurus pertama diambil diam-diam, jadi yang
+                          // terlihat pengguna hanya 2 langkah: kanan & kiri.
+                          ? '${(state.capturedCount - 1).clamp(0, 2)} dari 2 langkah selesai'
+                          : '${state.capturedCount} dari ${state.requiredCaptures} frame terambil otomatis',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -204,13 +211,7 @@ class FaceCameraView extends ConsumerWidget {
                                     .captureAndSubmit();
                                 return;
                               }
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    content: Text(_captureGuidance(state)),
-                                  ),
-                                );
+                              showAppSnackBar(context, _captureGuidance(state));
                             },
                     )
                   else
@@ -421,9 +422,7 @@ class _FaceResult extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
         if (successful)
           PrimaryButton(
-            label: args.mode == FaceFlowMode.verify
-                ? 'Lanjutkan Absensi'
-                : 'Selesai',
+            label: args.mode == FaceFlowMode.verify ? 'Lanjutkan' : 'Selesai',
             icon: Icons.check_rounded,
             onPressed: () {
               if (args.mode == FaceFlowMode.verify) {

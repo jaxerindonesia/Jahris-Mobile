@@ -48,6 +48,7 @@ class FaceController extends Notifier<FaceFlowState> {
   );
 
   CameraController? _cameraController;
+  Future<void>? _initializing;
   int _session = 0;
   CameraDescription? _camera;
   bool _processingFrame = false;
@@ -57,6 +58,7 @@ class FaceController extends Notifier<FaceFlowState> {
   bool _autoCapturePending = false;
   double? _centerYaw;
   double? _firstTurnSign;
+  bool _returnedToCenter = false;
   final List<String> _facePhotos = [];
 
   CameraController? get cameraController => _cameraController;
@@ -72,10 +74,21 @@ class FaceController extends Notifier<FaceFlowState> {
   /// Membuka sesi kamera baru; nilai sesi dipakai widget untuk dispose aman.
   int beginSession() => ++_session;
 
-  Future<void> initialize(FaceFlowArgs args) async {
+  /// Inisialisasi kamera; panggilan ganda saat proses berjalan digabung agar
+  /// tidak ada dua CameraController yang saling menutup.
+  Future<void> initialize(FaceFlowArgs args) {
+    final pending = _initializing;
+    if (pending != null) return pending;
+    final future = _initialize(args).whenComplete(() => _initializing = null);
+    _initializing = future;
+    return future;
+  }
+
+  Future<void> _initialize(FaceFlowArgs args) async {
     if (state.args?.employeeId == args.employeeId &&
         state.args?.mode == args.mode &&
-        state.isCameraReady) {
+        state.isCameraReady &&
+        (_cameraController?.value.isInitialized ?? false)) {
       return;
     }
     await disposeCamera();
@@ -110,13 +123,25 @@ class FaceController extends Notifier<FaceFlowState> {
             : ImageFormatGroup.bgra8888,
       );
       _cameraController = controller;
-      await controller.initialize();
-      await controller.setFlashMode(FlashMode.off);
+      await controller.initialize().timeout(const Duration(seconds: 15));
+      // Kamera ditutup (halaman ditinggalkan) saat inisialisasi berjalan.
+      if (!identical(_cameraController, controller)) {
+        await controller.dispose();
+        return;
+      }
       state = state.copyWith(
         isCameraReady: true,
         isProcessing: false,
         clearError: true,
       );
+      // Kamera depan umumnya tanpa flash; jangan sampai ini menahan preview.
+      try {
+        await controller
+            .setFlashMode(FlashMode.off)
+            .timeout(const Duration(seconds: 2));
+      } on Exception {
+        // Diabaikan: flash tidak relevan untuk verifikasi wajah.
+      }
       await _startImageStream();
     } on CameraException catch (error) {
       final denied =
@@ -314,7 +339,7 @@ class FaceController extends Notifier<FaceFlowState> {
   Future<void> _processCameraImage(CameraImage image) async {
     final now = DateTime.now();
     if (_processingFrame ||
-        now.difference(_lastFrameAt) < const Duration(milliseconds: 200)) {
+        now.difference(_lastFrameAt) < const Duration(milliseconds: 120)) {
       return;
     }
     _processingFrame = true;
@@ -337,6 +362,10 @@ class FaceController extends Notifier<FaceFlowState> {
           nextStep = FaceLivenessStep.siap;
           final yaw = face.headEulerAngleY ?? 0;
           _centerYaw ??= yaw;
+          if (state.autoCapturePose == FaceAutoCapturePose.tengokKiri &&
+              (yaw - _centerYaw!).abs() <= 4) {
+            _returnedToCenter = true;
+          }
           final qualityReady = quality.lightingEnough;
           _considerAutomaticCapture(
             poseMatches:
@@ -345,6 +374,7 @@ class FaceController extends Notifier<FaceFlowState> {
                   yaw,
                   centerYaw: _centerYaw!,
                   firstTurnSign: _firstTurnSign,
+                  returnedToCenter: _returnedToCenter,
                 ),
             yaw: yaw,
             now: now,
@@ -502,6 +532,7 @@ class FaceController extends Notifier<FaceFlowState> {
             autoCapturePose: FaceAutoCapturePose.tengahPertama,
           );
           _firstTurnSign = null;
+          _returnedToCenter = false;
           _centerYaw = null;
         }
         await _startImageStream();
@@ -583,6 +614,7 @@ class FaceController extends Notifier<FaceFlowState> {
     _autoCapturePending = false;
     _centerYaw = null;
     _firstTurnSign = null;
+    _returnedToCenter = false;
   }
 
   _ImageQuality _inspectPreview(CameraImage image) {

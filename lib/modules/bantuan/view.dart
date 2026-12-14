@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/help_theme.dart';
+import '../../core/widgets/app_snackbar.dart';
 import 'model.dart';
 import 'provider.dart';
 import 'service.dart';
@@ -418,7 +419,6 @@ class _NeedHelpCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = _HelpPalette.of(context);
     Future<void> open(Uri url, String fallback) async {
-      final messenger = ScaffoldMessenger.of(context);
       var opened = false;
       try {
         opened = await launchUrl(
@@ -430,9 +430,8 @@ class _NeedHelpCard extends StatelessWidget {
         opened = false;
       }
       if (opened) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(fallback)));
+      if (!context.mounted) return;
+      showAppSnackBar(context, fallback, type: AppSnackType.error);
     }
 
     return Container(

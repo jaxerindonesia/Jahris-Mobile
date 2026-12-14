@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/payroll_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -586,9 +587,7 @@ class _EmployeeSlipPageState extends ConsumerState<_EmployeeSlipPage> {
     ref.listen(payrollProvider, (previous, next) {
       final message = next.value?.message;
       if (message != null && message != previous?.value?.message) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        showAppSnackBar(context, message);
       }
     });
     final value = ref.watch(payrollProvider);

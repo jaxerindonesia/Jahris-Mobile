@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
@@ -169,7 +171,12 @@ class ReimburseController extends AsyncNotifier<ReimburseState> {
         ),
       );
       return true;
-    } catch (error) {
+    } catch (error, stack) {
+      debugPrint('[reimburse.submit] $error');
+      if (error is DioException) {
+        debugPrint('[reimburse.submit] response: ${error.response?.data}');
+      }
+      debugPrintStack(stackTrace: stack, maxFrames: 6);
       state = AsyncData(
         current.copyWith(
           isSubmitting: false,

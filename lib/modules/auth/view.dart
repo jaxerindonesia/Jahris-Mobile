@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/login_theme.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secure_screen.dart';
@@ -439,8 +440,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
       // Tampilkan petunjuk jika browser atau aplikasi WhatsApp gagal dibuka.
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.loginWhatsappError('081511496687'))),
+    showAppSnackBar(
+      context,
+      context.l10n.loginWhatsappError('081511496687'),
+      type: AppSnackType.error,
     );
   }
 
@@ -459,8 +462,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
     ref.read(loginFormProvider.notifier).setEmail(_emailController.text);
     final resetToken = await ref.read(authProvider.notifier).forgotPassword();
     if (!mounted || resetToken == null) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.l10n.loginResetSent)));
+    showAppSnackBar(
+      context,
+      context.l10n.loginResetSent,
+      type: AppSnackType.success,
+    );
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -469,8 +475,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
       builder: (_) => _ResetPasswordSheet(resetToken: resetToken),
     );
     if (!mounted || done != true) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.l10n.loginResetDone)));
+    showAppSnackBar(
+      context,
+      context.l10n.loginResetDone,
+      type: AppSnackType.success,
+    );
   }
 }
 

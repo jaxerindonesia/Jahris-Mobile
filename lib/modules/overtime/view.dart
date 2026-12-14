@@ -207,44 +207,151 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
             'Setelah diajukan, lakukan check in lembur pada tanggal tersebut.',
             style: OvertimeTheme.tileNote.copyWith(color: palette.muted),
           ),
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: _submitting ? null : _pickDate,
-            icon: const Icon(Icons.event_rounded, size: 18),
-            label: Text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_date)),
-          ),
-          const SizedBox(height: AppSpacing.compact),
-          TextField(
-            controller: _description,
-            enabled: !_submitting,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Keterangan pekerjaan',
+          const SizedBox(height: AppSpacing.lg),
+          _FieldLabel('TANGGAL LEMBUR', color: palette.muted),
+          const SizedBox(height: AppSpacing.xs),
+          Material(
+            color: palette.tile,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              side: BorderSide(color: palette.tileBorder),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _submitting ? null : _pickDate,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.compact),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: OvertimeTheme.primary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(AppRadius.medium),
+                      ),
+                      child: const Icon(
+                        Icons.calendar_month_rounded,
+                        color: OvertimeTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.compact),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DateFormat('EEEE', 'id_ID').format(_date),
+                            style: OvertimeTheme.tileNote.copyWith(
+                              color: palette.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            DateFormat('d MMMM yyyy', 'id_ID').format(_date),
+                            style: OvertimeTheme.button.copyWith(
+                              color: palette.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      'Ubah',
+                      style: OvertimeTheme.tileNote.copyWith(
+                        color: OvertimeTheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: OvertimeTheme.primary,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+          _FieldLabel('KETERANGAN PEKERJAAN', color: palette.muted),
+          const SizedBox(height: AppSpacing.xs),
+          TextField(
+            controller: _description,
+            enabled: !_submitting,
+            minLines: 3,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            style: TextStyle(color: palette.text),
+            decoration: InputDecoration(
+              hintText: 'Contoh: Menyelesaikan laporan closing bulanan',
+              hintStyle: OvertimeTheme.tileNote.copyWith(color: palette.muted),
+              filled: true,
+              fillColor: palette.tile,
+              contentPadding: const EdgeInsets.all(AppSpacing.md),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                borderSide: BorderSide(color: palette.tileBorder),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                borderSide: BorderSide(color: palette.tileBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                borderSide: const BorderSide(
+                  color: OvertimeTheme.primary,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           SizedBox(
-            height: 52,
-            child: FilledButton(
+            height: 54,
+            child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: OvertimeTheme.primary,
                 foregroundColor: OvertimeTheme.white,
                 shape: const StadiumBorder(),
+                elevation: 0,
               ),
               onPressed: _submitting ? null : _submit,
-              child: _submitting
+              icon: _submitting
                   ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: OvertimeTheme.white,
+                      ),
                     )
-                  : const Text('Kirim Pengajuan', style: OvertimeTheme.button),
+                  : const Icon(Icons.send_rounded, size: 18),
+              label: Text(
+                _submitting ? 'Mengirim...' : 'Kirim Pengajuan',
+                style: OvertimeTheme.button,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text, {required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: OvertimeTheme.tileNote.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.8,
+    ),
+  );
 }
 
 class _OvertimePalette {
@@ -700,18 +807,40 @@ class _HistoryCard extends ConsumerWidget {
 
   List<Widget> _actions(BuildContext context, WidgetRef ref) {
     final controller = ref.read(overtimeProvider.notifier);
-    Widget button(String label, IconData icon, VoidCallback onPressed) =>
-        TextButton.icon(
-          onPressed: busy ? null : onPressed,
-          icon: Icon(icon, size: 16),
-          label: Text(label),
-          style: TextButton.styleFrom(
-            foregroundColor: OvertimeTheme.primary,
-            minimumSize: const Size(0, 32),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    Widget button(
+      String label,
+      IconData icon,
+      VoidCallback onPressed, {
+      bool danger = false,
+    }) {
+      final color = danger ? AppColors.danger : OvertimeTheme.primary;
+      return Expanded(
+        flex: danger ? 2 : 3,
+        child: SizedBox(
+          height: 44,
+          child: FilledButton.icon(
+            onPressed: busy ? null : onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            style: FilledButton.styleFrom(
+              backgroundColor: danger ? color.withValues(alpha: 0.14) : color,
+              foregroundColor: danger ? color : OvertimeTheme.white,
+              disabledBackgroundColor: color.withValues(alpha: 0.08),
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.medium),
+                side: danger
+                    ? BorderSide(color: color.withValues(alpha: 0.35))
+                    : BorderSide.none,
+              ),
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
-        );
+        ),
+      );
+    }
+
     return [
       if (item.canCheckIn(currentUserId))
         button('Check In Lembur', Icons.login_rounded, () async {
@@ -732,7 +861,7 @@ class _HistoryCard extends ConsumerWidget {
         button('Hapus', Icons.delete_outline_rounded, () async {
           final result = await controller.delete(item);
           if (context.mounted) _notify(context, result);
-        }),
+        }, danger: true),
       if (item.canDecide(currentUserId)) ...[
         button('Setujui', Icons.check_rounded, () async {
           // Backend mewajibkan metode bayar saat persetujuan terakhir.
@@ -760,7 +889,12 @@ class _HistoryCard extends ConsumerWidget {
           );
           if (context.mounted) _notify(context, result);
         }),
-        button('Tolak', Icons.close_rounded, () => _reject(context, ref)),
+        button(
+          'Tolak',
+          Icons.close_rounded,
+          () => _reject(context, ref),
+          danger: true,
+        ),
       ],
     ];
   }
@@ -843,8 +977,8 @@ class _HistoryCard extends ConsumerWidget {
                   ),
                 ],
                 if (actions.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Wrap(spacing: AppSpacing.xs, children: actions),
+                  const SizedBox(height: AppSpacing.compact),
+                  Row(spacing: AppSpacing.xs, children: actions),
                 ],
               ],
             ),

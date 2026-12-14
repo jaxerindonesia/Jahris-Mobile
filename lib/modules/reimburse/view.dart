@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +13,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/reimburse_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
@@ -691,6 +695,10 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
     ('Operasional', Icons.work_outline_rounded),
     ('Lainnya', Icons.more_horiz_rounded),
   ];
+  static const _quickAmounts = <int>[50000, 100000, 250000, 500000];
+
+  final _amountController = TextEditingController();
+  final _amountFormat = NumberFormat.decimalPattern('id_ID');
 
   String _category = _categories.first.$1;
   int _amount = 0;
@@ -699,8 +707,30 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
   String? _receiptPath;
   bool _submitting = false;
 
-  bool get _isValid =>
-      _amount > 0 && _description.trim().length >= 5 && _receiptPath != null;
+  bool get _descriptionValid => _description.trim().length >= 5;
+
+  bool get _isValid => _amount > 0 && _descriptionValid && _receiptPath != null;
+
+  int get _filledSteps =>
+      1 +
+      (_amount > 0 ? 1 : 0) +
+      (_descriptionValid ? 1 : 0) +
+      (_receiptPath != null ? 1 : 0);
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _setQuickAmount(int value) {
+    final text = _amountFormat.format(value);
+    _amountController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() => _amount = value);
+  }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -756,6 +786,21 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
   }
 
   Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (_submitting) return;
+    if (!_isValid) {
+      final missing = [
+        if (_amount <= 0) 'nominal',
+        if (!_descriptionValid) 'keterangan (min. 5 huruf)',
+        if (_receiptPath == null) 'foto struk',
+      ];
+      showAppSnackBar(
+        context,
+        'Lengkapi dulu: ${missing.join(', ')}.',
+        type: AppSnackType.error,
+      );
+      return;
+    }
     setState(() => _submitting = true);
     final ok = await ref
         .read(reimburseProvider.notifier)
@@ -768,13 +813,29 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
         );
     if (!mounted) return;
     setState(() => _submitting = false);
-    if (ok) Navigator.pop(context);
+    if (ok) {
+      showAppSnackBar(
+        context,
+        'Pengajuan reimburse berhasil dikirim.',
+        type: AppSnackType.success,
+      );
+      Navigator.pop(context);
+      return;
+    }
+    showAppSnackBar(
+      context,
+      ref.read(reimburseProvider).value?.message ??
+          'Reimburse gagal diajukan. Coba lagi.',
+      type: AppSnackType.error,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = _FormPalette.of(context);
-    final receiptName = _receiptPath?.split(RegExp(r'[/\\]')).last;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final yesterday = today.subtract(const Duration(days: 1));
+    final selectedDay = DateUtils.dateOnly(_date);
     return Container(
       decoration: BoxDecoration(
         color: palette.sheet,
@@ -805,43 +866,18 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Ajukan Reimburse',
-                          style: ReimburseTheme.sheetTitle.copyWith(
-                            color: palette.text,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Lengkapi data pengeluaran Anda',
-                          style: ReimburseTheme.sheetSubtitle.copyWith(
-                            color: palette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'Tutup',
-                    style: IconButton.styleFrom(
-                      backgroundColor: palette.field,
-                      foregroundColor: palette.text,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                  ),
-                ],
+              _FormHeader(
+                palette: palette,
+                filled: _filledSteps,
+                total: 4,
+                onClose: () => Navigator.pop(context),
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.xl),
+
+              // ---------- Kategori ----------
               _FieldLabel('Kategori', palette: palette),
               SizedBox(
-                height: 40,
+                height: 88,
                 child: ScrollConfiguration(
                   behavior: ScrollConfiguration.of(context).copyWith(
                     dragDevices: const {
@@ -864,99 +900,164 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                         const SizedBox(width: AppSpacing.sm),
                     itemBuilder: (context, index) {
                       final (label, icon) = _categories[index];
-                      final selected = label == _category;
-                      return ChoiceChip(
-                        selected: selected,
-                        showCheckmark: false,
-                        onSelected: (_) => setState(() => _category = label),
-                        avatar: Icon(
-                          icon,
-                          size: 16,
-                          color: selected
-                              ? ReimburseTheme.white
-                              : palette.muted,
-                        ),
-                        label: Text(label),
-                        labelStyle: ReimburseTheme.chip.copyWith(
-                          color: selected ? ReimburseTheme.white : palette.text,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                        backgroundColor: palette.field,
-                        selectedColor: ReimburseTheme.primary,
-                        side: BorderSide(
-                          color: selected
-                              ? ReimburseTheme.primary
-                              : palette.fieldBorder,
-                        ),
-                        shape: const StadiumBorder(),
+                      return _CategoryTile(
+                        label: label,
+                        icon: icon,
+                        selected: label == _category,
+                        palette: palette,
+                        onTap: () => setState(() => _category = label),
                       );
                     },
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
+
+              // ---------- Nominal ----------
               _FieldLabel('Nominal', palette: palette),
               _FieldBox(
                 palette: palette,
-                child: Row(
+                highlight: _amount > 0,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Rp',
-                      style: ReimburseTheme.amountInput.copyWith(
-                        color: palette.muted,
-                        fontSize: 20,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: TextField(
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [_ThousandsFormatter()],
-                        style: ReimburseTheme.amountInput.copyWith(
-                          color: palette.text,
-                        ),
-                        cursorColor: ReimburseTheme.primary,
-                        decoration: InputDecoration(
-                          isCollapsed: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: '0',
-                          hintStyle: ReimburseTheme.amountInput.copyWith(
-                            color: palette.muted.withValues(alpha: 0.5),
+                    // Baseline agar "Rp" dan angka sejajar di garis dasar.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          'Rp',
+                          style: ReimburseTheme.amountInput.copyWith(
+                            color: _amount > 0
+                                ? ReimburseTheme.primary
+                                : palette.muted,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        onChanged: (value) => setState(
-                          () => _amount =
-                              int.tryParse(
-                                value.replaceAll(RegExp(r'[^0-9]'), ''),
-                              ) ??
-                              0,
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: TextField(
+                            controller: _amountController,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [_ThousandsFormatter()],
+                            style: ReimburseTheme.amountInput.copyWith(
+                              color: palette.text,
+                            ),
+                            cursorColor: ReimburseTheme.primary,
+                            decoration: InputDecoration(
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              hintText: '0',
+                              hintStyle: ReimburseTheme.amountInput.copyWith(
+                                color: palette.muted.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            onChanged: (value) => setState(
+                              () => _amount =
+                                  int.tryParse(
+                                    value.replaceAll(RegExp(r'[^0-9]'), ''),
+                                  ) ??
+                                  0,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.compact),
+                    Divider(height: 1, color: palette.fieldBorder),
+                    const SizedBox(height: AppSpacing.compact),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final value in _quickAmounts)
+                          _QuickChip(
+                            label: '${value ~/ 1000}rb',
+                            selected: _amount == value,
+                            palette: palette,
+                            onTap: () => _setQuickAmount(value),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _FieldLabel('Tanggal', palette: palette),
+              const SizedBox(height: AppSpacing.lg),
+
+              // ---------- Tanggal ----------
+              _FieldLabel('Tanggal pengeluaran', palette: palette),
+              Row(
+                children: [
+                  _QuickChip(
+                    label: 'Hari ini',
+                    selected: selectedDay == today,
+                    palette: palette,
+                    onTap: () => setState(() => _date = today),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  _QuickChip(
+                    label: 'Kemarin',
+                    selected: selectedDay == yesterday,
+                    palette: palette,
+                    onTap: () => setState(() => _date = yesterday),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
               _TapTile(
                 palette: palette,
                 icon: Icons.calendar_month_rounded,
                 title: DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_date),
+                subtitle: 'Ketuk untuk pilih tanggal lain',
                 trailing: Icons.chevron_right_rounded,
                 onTap: _pickDate,
               ),
-              const SizedBox(height: AppSpacing.md),
-              _FieldLabel('Keterangan', palette: palette),
+              const SizedBox(height: AppSpacing.lg),
+
+              // ---------- Keterangan ----------
+              Row(
+                children: [
+                  Expanded(child: _FieldLabel('Keterangan', palette: palette)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: _descriptionValid
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              key: ValueKey('ok'),
+                              size: 16,
+                              color: ReimburseTheme.approved,
+                            )
+                          : Text(
+                              '${_description.trim().length}/5',
+                              key: const ValueKey('count'),
+                              style: ReimburseTheme.fieldHint.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
               _FieldBox(
                 palette: palette,
+                highlight: _descriptionValid,
                 child: TextField(
                   minLines: 3,
                   maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
                   style: ReimburseTheme.fieldValue.copyWith(
                     color: palette.text,
                     fontWeight: FontWeight.w500,
@@ -977,70 +1078,271 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                   onChanged: (value) => setState(() => _description = value),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _FieldLabel('Bukti / Foto struk', palette: palette),
-              _TapTile(
-                palette: palette,
-                icon: receiptName == null
-                    ? Icons.add_a_photo_rounded
-                    : Icons.check_circle_rounded,
-                iconColor: receiptName == null ? null : ReimburseTheme.approved,
-                title: receiptName ?? 'Unggah foto struk',
-                subtitle: receiptName == null
-                    ? 'Ambil dari kamera atau galeri'
-                    : 'Ketuk untuk mengganti',
-                trailing: receiptName == null
-                    ? Icons.upload_rounded
-                    : Icons.edit_rounded,
-                onTap: _pickReceipt,
-              ),
               const SizedBox(height: AppSpacing.lg),
-              SizedBox(
-                height: 54,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ReimburseTheme.primary,
-                    foregroundColor: ReimburseTheme.white,
-                    disabledBackgroundColor: ReimburseTheme.primary.withValues(
-                      alpha: 0.35,
-                    ),
-                    disabledForegroundColor: ReimburseTheme.white.withValues(
-                      alpha: 0.7,
-                    ),
-                    shape: const StadiumBorder(),
-                  ),
-                  onPressed: _isValid && !_submitting ? _submit : null,
-                  icon: _submitting
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: ReimburseTheme.white,
-                          ),
-                        )
-                      : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(
-                    _submitting ? 'Mengirim...' : 'Kirim Pengajuan',
-                    style: ReimburseTheme.button,
-                  ),
-                ),
+
+              // ---------- Struk ----------
+              _FieldLabel('Bukti / Foto struk', palette: palette),
+              _ReceiptPicker(
+                palette: palette,
+                path: _receiptPath,
+                onTap: _pickReceipt,
+                onRemove: () => setState(() => _receiptPath = null),
               ),
-              if (!_isValid) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Isi nominal, keterangan (min. 5 huruf), dan foto struk.',
-                  textAlign: TextAlign.center,
-                  style: ReimburseTheme.fieldHint.copyWith(
-                    color: palette.muted,
-                  ),
-                ),
-              ],
+              const SizedBox(height: AppSpacing.xl),
+
+              // ---------- Kirim ----------
+              _SubmitButton(
+                enabled: _isValid && !_submitting,
+                submitting: _submitting,
+                amountLabel: _amount > 0
+                    ? 'Rp ${_amountFormat.format(_amount)}'
+                    : null,
+                onPressed: _submit,
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                child: _isValid
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Text(
+                          'Isi nominal, keterangan (min. 5 huruf), dan foto '
+                          'struk.',
+                          textAlign: TextAlign.center,
+                          style: ReimburseTheme.fieldHint.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _FormHeader extends StatelessWidget {
+  const _FormHeader({
+    required this.palette,
+    required this.filled,
+    required this.total,
+    required this.onClose,
+  });
+
+  final _FormPalette palette;
+  final int filled;
+  final int total;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Container(
+            width: AppSizes.avatar,
+            height: AppSizes.avatar,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  ReimburseTheme.primary,
+                  ReimburseTheme.primary.withValues(alpha: 0.6),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: ReimburseTheme.iconRadius,
+            ),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              color: ReimburseTheme.white,
+              size: AppSizes.icon,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.compact),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ajukan Reimburse',
+                  style: ReimburseTheme.sheetTitle.copyWith(
+                    color: palette.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Lengkapi data pengeluaran Anda',
+                  style: ReimburseTheme.sheetSubtitle.copyWith(
+                    color: palette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Tutup',
+            style: IconButton.styleFrom(
+              backgroundColor: palette.field,
+              foregroundColor: palette.text,
+            ),
+            onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, size: 20),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.md),
+      Row(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: ReimburseTheme.pillRadius,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: filled / total),
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutCubic,
+                builder: (_, value, _) => LinearProgressIndicator(
+                  value: value,
+                  minHeight: 6,
+                  backgroundColor: palette.field,
+                  color: filled == total
+                      ? ReimburseTheme.approved
+                      : ReimburseTheme.primary,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.compact),
+          Text(
+            '$filled/$total terisi',
+            style: ReimburseTheme.fieldHint.copyWith(
+              color: filled == total ? ReimburseTheme.approved : palette.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final _FormPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () {
+      HapticFeedback.selectionClick();
+      onTap();
+    },
+    child: AnimatedScale(
+      scale: selected ? 1 : 0.95,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutBack,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        width: 92,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.compact),
+        decoration: BoxDecoration(
+          color: selected
+              ? ReimburseTheme.primary.withValues(alpha: 0.16)
+              : palette.field,
+          borderRadius: ReimburseTheme.fieldRadius,
+          border: Border.all(
+            color: selected ? ReimburseTheme.primary : palette.fieldBorder,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: selected ? ReimburseTheme.primary : palette.iconFill,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: AppSizes.iconSmall,
+                color: selected ? ReimburseTheme.white : palette.muted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ReimburseTheme.chip.copyWith(
+                fontSize: 12,
+                color: selected ? palette.text : palette.muted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _QuickChip extends StatelessWidget {
+  const _QuickChip({
+    required this.label,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final _FormPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.compact,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? ReimburseTheme.primary : palette.iconFill,
+        borderRadius: ReimburseTheme.pillRadius,
+        border: Border.all(
+          color: selected ? ReimburseTheme.primary : palette.fieldBorder,
+        ),
+      ),
+      child: Text(
+        label,
+        style: ReimburseTheme.chip.copyWith(
+          fontSize: 12,
+          color: selected ? ReimburseTheme.white : palette.text,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+  );
 }
 
 class _FieldLabel extends StatelessWidget {
@@ -1053,31 +1355,71 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
     child: Text(
-      text,
-      style: ReimburseTheme.fieldLabel.copyWith(color: palette.muted),
+      text.toUpperCase(),
+      style: ReimburseTheme.fieldLabel.copyWith(
+        color: palette.muted,
+        fontSize: 11,
+        letterSpacing: 0.8,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }
 
-class _FieldBox extends StatelessWidget {
-  const _FieldBox({required this.palette, required this.child});
-
-  final _FormPalette palette;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
+/// Kotak input yang menyala biru saat fokus dan hijau tipis saat valid.
+class _FieldBox extends StatefulWidget {
+  const _FieldBox({
+    required this.palette,
+    required this.child,
+    this.highlight = false,
+    this.padding = const EdgeInsets.symmetric(
       horizontal: AppSpacing.md,
       vertical: 14,
     ),
-    decoration: BoxDecoration(
-      color: palette.field,
-      borderRadius: ReimburseTheme.fieldRadius,
-      border: Border.all(color: palette.fieldBorder),
-    ),
-    child: child,
-  );
+  });
+
+  final _FormPalette palette;
+  final Widget child;
+  final bool highlight;
+  final EdgeInsets padding;
+
+  @override
+  State<_FieldBox> createState() => _FieldBoxState();
+}
+
+class _FieldBoxState extends State<_FieldBox> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = _focused
+        ? ReimburseTheme.primary
+        : widget.highlight
+        ? ReimburseTheme.approved.withValues(alpha: 0.5)
+        : widget.palette.fieldBorder;
+    return Focus(
+      skipTraversal: true,
+      onFocusChange: (value) => setState(() => _focused = value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: widget.palette.field,
+          borderRadius: ReimburseTheme.fieldRadius,
+          border: Border.all(color: borderColor, width: _focused ? 1.6 : 1),
+          boxShadow: _focused
+              ? [
+                  BoxShadow(
+                    color: ReimburseTheme.primary.withValues(alpha: 0.25),
+                    blurRadius: 16,
+                  ),
+                ]
+              : const [],
+        ),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 class _TapTile extends StatelessWidget {
@@ -1088,7 +1430,6 @@ class _TapTile extends StatelessWidget {
     required this.trailing,
     required this.onTap,
     this.subtitle,
-    this.iconColor,
   });
 
   final _FormPalette palette;
@@ -1096,7 +1437,6 @@ class _TapTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData trailing;
-  final Color? iconColor;
   final VoidCallback onTap;
 
   @override
@@ -1122,11 +1462,7 @@ class _TapTile extends StatelessWidget {
                 color: palette.iconFill,
                 borderRadius: ReimburseTheme.iconRadius,
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: iconColor ?? ReimburseTheme.primary,
-              ),
+              child: Icon(icon, size: 20, color: ReimburseTheme.primary),
             ),
             const SizedBox(width: AppSpacing.compact),
             Expanded(
@@ -1155,6 +1491,239 @@ class _TapTile extends StatelessWidget {
             ),
             Icon(trailing, size: 20, color: palette.muted),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Area unggah struk: kotak putus-putus saat kosong, pratinjau foto saat
+/// sudah dipilih.
+class _ReceiptPicker extends StatelessWidget {
+  const _ReceiptPicker({
+    required this.palette,
+    required this.path,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final _FormPalette palette;
+  final String? path;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = path;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(scale: animation, child: child),
+      ),
+      child: current == null ? _empty(context) : _preview(context, current),
+    );
+  }
+
+  Widget _empty(BuildContext context) => Material(
+    key: const ValueKey('empty'),
+    color: ReimburseTheme.primary.withValues(alpha: 0.06),
+    shape: RoundedRectangleBorder(
+      borderRadius: ReimburseTheme.fieldRadius,
+      side: BorderSide(
+        color: ReimburseTheme.primary.withValues(alpha: 0.45),
+        width: 1.4,
+      ),
+    ),
+    child: InkWell(
+      customBorder: const RoundedRectangleBorder(
+        borderRadius: ReimburseTheme.fieldRadius,
+      ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: ReimburseTheme.primary.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.add_a_photo_rounded,
+                color: ReimburseTheme.primary,
+                size: AppSizes.icon,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.compact),
+            Text(
+              'Unggah foto struk',
+              style: ReimburseTheme.fieldValue.copyWith(color: palette.text),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Ambil dari kamera atau galeri',
+              style: ReimburseTheme.fieldHint.copyWith(color: palette.muted),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _preview(BuildContext context, String current) {
+    final name = current.split(RegExp(r'[/\\]')).last;
+    return Container(
+      key: ValueKey(current),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: palette.field,
+        borderRadius: ReimburseTheme.fieldRadius,
+        border: Border.all(
+          color: ReimburseTheme.approved.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: ReimburseTheme.iconRadius,
+            child: SizedBox.square(
+              dimension: 64,
+              child: kIsWeb
+                  ? Image.network(current, fit: BoxFit.cover)
+                  : Image.file(File(current), fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.compact),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: ReimburseTheme.approved,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      'Struk terlampir',
+                      style: ReimburseTheme.fieldValue.copyWith(
+                        color: palette.text,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ReimburseTheme.fieldHint.copyWith(
+                    color: palette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Ganti',
+            onPressed: onTap,
+            icon: Icon(Icons.edit_rounded, size: 20, color: palette.muted),
+          ),
+          IconButton(
+            tooltip: 'Hapus',
+            onPressed: onRemove,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              size: 20,
+              color: ReimburseTheme.rejected,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubmitButton extends StatelessWidget {
+  const _SubmitButton({
+    required this.enabled,
+    required this.submitting,
+    required this.amountLabel,
+    required this.onPressed,
+  });
+
+  final bool enabled;
+  final bool submitting;
+  final String? amountLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    duration: const Duration(milliseconds: 250),
+    opacity: enabled || submitting ? 1 : 0.45,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            ReimburseTheme.primary,
+            ReimburseTheme.primary.withValues(alpha: 0.75),
+          ],
+        ),
+        borderRadius: ReimburseTheme.pillRadius,
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: ReimburseTheme.primary.withValues(alpha: 0.4),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : const [],
+      ),
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: submitting ? null : onPressed,
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (submitting)
+                  const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ReimburseTheme.white,
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.send_rounded,
+                    size: 18,
+                    color: ReimburseTheme.white,
+                  ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  submitting
+                      ? 'Mengirim...'
+                      : amountLabel == null
+                      ? 'Kirim Pengajuan'
+                      : 'Kirim Pengajuan · $amountLabel',
+                  style: ReimburseTheme.button.copyWith(
+                    color: ReimburseTheme.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     ),

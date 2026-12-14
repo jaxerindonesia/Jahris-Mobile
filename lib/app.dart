@@ -55,10 +55,13 @@ class _JahrisAppState extends ConsumerState<JahrisApp> {
         router.push(route);
       }
       final message = next.foregroundMessage;
-      final messengerContext = _messengerKey.currentContext;
-      if (message != null && messengerContext != null) {
+      // Konteks Navigator agar notifikasi tampil di Overlay (atas layar).
+      final toastContext =
+          router.routerDelegate.navigatorKey.currentContext ??
+          _messengerKey.currentContext;
+      if (message != null && toastContext != null) {
         ref.read(pushProvider.notifier).consumeMessage();
-        showAppSnackBar(messengerContext, message);
+        showAppSnackBar(toastContext, message);
       }
     });
 

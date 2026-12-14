@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -393,129 +394,226 @@ class _UsageFormState extends ConsumerState<_UsageForm> {
       PettyCashTxType.returned,
       if (widget.allowTopUp) PettyCashTxType.topUp,
     ];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+    final accent = _typeColor(_type, palette);
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: PettyCashTheme.iconRadius,
+          borderSide: BorderSide(color: color, width: width),
+        );
+    InputDecoration field(String hint, IconData icon) => InputDecoration(
+      hintText: hint,
+      hintStyle: PettyCashTheme.rowCaption.copyWith(color: palette.muted),
+      prefixIcon: Icon(icon, color: palette.muted, size: 20),
+      filled: true,
+      fillColor: palette.headerButton,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.compact,
       ),
+      enabledBorder: border(palette.border),
+      disabledBorder: border(palette.border),
+      focusedBorder: border(PettyCashTheme.primary, 1.5),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.lg,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Catat Transaksi Kas',
-              style: PettyCashTheme.section.copyWith(color: palette.text),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (widget.funds.length > 1) ...[
-              DropdownButtonFormField<PettyCashFund>(
-                initialValue: _fund,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Dana'),
-                items: [
-                  for (final fund in widget.funds)
-                    DropdownMenuItem(
-                      value: fund,
-                      child: Text(
-                        '${fund.purpose} · ${fund.employeeName}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _submitting
-                    ? null
-                    : (value) => setState(() => _fund = value ?? _fund),
+              style: PettyCashTheme.title.copyWith(
+                color: palette.text,
+                fontSize: 18,
               ),
-              const SizedBox(height: AppSpacing.compact),
-            ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              'Sisa saldo: ${AppFormatters.rupiah(_fund.balance.toInt())}',
+              'Pilih dana, jenis transaksi, lalu isi nominalnya.',
               style: PettyCashTheme.rowCaption.copyWith(color: palette.muted),
             ),
-            const SizedBox(height: AppSpacing.compact),
-            SegmentedButton<PettyCashTxType>(
-              segments: [
-                for (final type in types)
-                  ButtonSegment(value: type, label: Text(type.label)),
-              ],
-              selected: {_type},
-              showSelectedIcon: false,
-              onSelectionChanged: _submitting
-                  ? null
-                  : (value) => setState(() => _type = value.first),
+            const SizedBox(height: AppSpacing.lg),
+            _FormLabel('Sumber Dana', palette: palette),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 108,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.funds.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (_, index) {
+                  final fund = widget.funds[index];
+                  return _FundChoice(
+                    fund: fund,
+                    selected: fund.id == _fund.id,
+                    palette: palette,
+                    onTap: _submitting
+                        ? null
+                        : () => setState(() => _fund = fund),
+                  );
+                },
+              ),
             ),
-            const SizedBox(height: AppSpacing.compact),
+            const SizedBox(height: AppSpacing.lg),
+            _FormLabel('Jenis Transaksi', palette: palette),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final type in types)
+                  Expanded(
+                    child: _TypeChoice(
+                      type: type,
+                      selected: type == _type,
+                      color: _typeColor(type, palette),
+                      palette: palette,
+                      onTap: _submitting
+                          ? null
+                          : () => setState(() => _type = type),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _FormLabel('Nominal', palette: palette),
+            const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _amount,
               enabled: !_submitting,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Nominal',
-                prefixText: 'Rp ',
+              inputFormatters: [_ThousandsFormatter()],
+              style: PettyCashTheme.balanceValue.copyWith(
+                color: accent,
+                fontSize: 26,
+              ),
+              decoration: field('0', Icons.payments_outlined).copyWith(
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.md,
+                    right: AppSpacing.sm,
+                  ),
+                  child: Text(
+                    'Rp',
+                    style: PettyCashTheme.section.copyWith(
+                      color: palette.muted,
+                    ),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(),
+                hintStyle: PettyCashTheme.balanceValue.copyWith(
+                  color: palette.muted.withValues(alpha: 0.5),
+                  fontSize: 26,
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.compact),
+            const SizedBox(height: AppSpacing.md),
+            _FormLabel('Keterangan', palette: palette),
+            const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _description,
               enabled: !_submitting,
-              decoration: const InputDecoration(labelText: 'Keterangan'),
-            ),
-            const SizedBox(height: AppSpacing.compact),
-            OutlinedButton.icon(
-              onPressed: _submitting ? null : _pickDate,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_date)),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
-              onPressed:
-                  _submitting ||
-                      _receipts.length >= PettyCashUsageRequest.maxReceipts
-                  ? null
-                  : _pickReceipts,
-              icon: const Icon(Icons.attach_file_rounded, size: 18),
-              label: Text(
-                'Bukti (${_receipts.length}/'
-                '${PettyCashUsageRequest.maxReceipts})',
+              textCapitalization: TextCapitalization.sentences,
+              style: PettyCashTheme.rowTitle.copyWith(
+                color: palette.text,
+                fontWeight: FontWeight.w500,
               ),
+              decoration: field('Contoh: Makan siang tim', Icons.notes_rounded),
             ),
-            for (final path in _receipts)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
-                title: Text(
-                  path.split(RegExp(r'[\\/]')).last,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: palette.text),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Hapus',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: _submitting
-                      ? null
-                      : () => setState(() => _receipts.remove(path)),
-                ),
-              ),
             const SizedBox(height: AppSpacing.md),
+            Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(
+                  child: _ActionTile(
+                    icon: Icons.calendar_month_rounded,
+                    label: 'Tanggal',
+                    value: DateFormat('d MMM yyyy', 'id_ID').format(_date),
+                    palette: palette,
+                    onTap: _submitting ? null : _pickDate,
+                  ),
+                ),
+                Expanded(
+                  child: _ActionTile(
+                    icon: Icons.attach_file_rounded,
+                    label: 'Bukti',
+                    value:
+                        '${_receipts.length}/'
+                        '${PettyCashUsageRequest.maxReceipts} file',
+                    palette: palette,
+                    onTap:
+                        _submitting ||
+                            _receipts.length >=
+                                PettyCashUsageRequest.maxReceipts
+                        ? null
+                        : _pickReceipts,
+                  ),
+                ),
+              ],
+            ),
+            if (_receipts.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final path in _receipts)
+                    InputChip(
+                      avatar: Icon(
+                        Icons.description_outlined,
+                        size: 16,
+                        color: palette.link,
+                      ),
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: Text(
+                          path.split(RegExp(r'[\\/]')).last,
+                          overflow: TextOverflow.ellipsis,
+                          style: PettyCashTheme.rowCaption.copyWith(
+                            color: palette.text,
+                          ),
+                        ),
+                      ),
+                      backgroundColor: palette.headerButton,
+                      side: BorderSide(color: palette.border),
+                      onDeleted: _submitting
+                          ? null
+                          : () => setState(() => _receipts.remove(path)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
             SizedBox(
-              height: 48,
-              child: FilledButton(
+              height: 52,
+              child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: PettyCashTheme.primary,
                   foregroundColor: PettyCashTheme.white,
                   shape: const StadiumBorder(),
                 ),
                 onPressed: _submitting ? null : _submit,
-                child: _submitting
+                icon: _submitting
                     ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: PettyCashTheme.white,
+                        ),
                       )
-                    : const Text('Simpan', style: PettyCashTheme.button),
+                    : const Icon(Icons.check_circle_outline_rounded),
+                label: Text(
+                  _submitting ? 'Menyimpan...' : 'Simpan ${_type.label}',
+                  style: PettyCashTheme.button,
+                ),
               ),
             ),
           ],
@@ -523,6 +621,267 @@ class _UsageFormState extends ConsumerState<_UsageForm> {
       ),
     );
   }
+}
+
+Color _typeColor(PettyCashTxType type, _PettyCashPalette palette) =>
+    switch (type) {
+      PettyCashTxType.expense => palette.expense,
+      PettyCashTxType.returned => palette.income,
+      PettyCashTxType.topUp => palette.link,
+    };
+
+IconData _typeIcon(PettyCashTxType type) => switch (type) {
+  PettyCashTxType.expense => Icons.north_east_rounded,
+  PettyCashTxType.returned => Icons.south_west_rounded,
+  PettyCashTxType.topUp => Icons.add_rounded,
+};
+
+/// Format angka ribuan (1.250.000) saat mengetik nominal.
+class _ThousandsFormatter extends TextInputFormatter {
+  static final _format = NumberFormat.decimalPattern('id_ID');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final text = _format.format(int.parse(digits));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+class _FormLabel extends StatelessWidget {
+  const _FormLabel(this.text, {required this.palette});
+
+  final String text;
+  final _PettyCashPalette palette;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: PettyCashTheme.rowCaption.copyWith(
+      color: palette.muted,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.8,
+    ),
+  );
+}
+
+class _FundChoice extends StatelessWidget {
+  const _FundChoice({
+    required this.fund,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final PettyCashFund fund;
+  final bool selected;
+  final _PettyCashPalette palette;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final category = fund.category == '-' ? null : fund.category;
+    return SizedBox(
+      width: 180,
+      child: Material(
+        color: selected
+            ? PettyCashTheme.primary.withValues(alpha: 0.16)
+            : palette.headerButton,
+        shape: RoundedRectangleBorder(
+          borderRadius: PettyCashTheme.cardRadius,
+          side: BorderSide(
+            color: selected ? PettyCashTheme.primary : palette.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.compact),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        fund.purpose,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PettyCashTheme.rowTitle.copyWith(
+                          color: palette.text,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      selected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: selected ? PettyCashTheme.primary : palette.muted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [?category, fund.employeeName].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PettyCashTheme.rowCaption.copyWith(
+                    color: palette.muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'Sisa saldo',
+                  style: PettyCashTheme.rowCaption.copyWith(
+                    color: palette.muted,
+                    fontSize: 11,
+                  ),
+                ),
+                Text(
+                  AppFormatters.rupiah(fund.balance.toInt()),
+                  style: PettyCashTheme.amount.copyWith(
+                    color: fund.balance > 0 ? palette.income : palette.expense,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TypeChoice extends StatelessWidget {
+  const _TypeChoice({
+    required this.type,
+    required this.selected,
+    required this.color,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final PettyCashTxType type;
+  final bool selected;
+  final Color color;
+  final _PettyCashPalette palette;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? color.withValues(alpha: 0.16) : palette.headerButton,
+    shape: RoundedRectangleBorder(
+      borderRadius: PettyCashTheme.iconRadius,
+      side: BorderSide(
+        color: selected ? color : palette.border,
+        width: selected ? 1.5 : 1,
+      ),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.compact),
+        child: Column(
+          children: [
+            Icon(
+              _typeIcon(type),
+              size: 20,
+              color: selected ? color : palette.muted,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              type.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: PettyCashTheme.rowCaption.copyWith(
+                color: selected ? color : palette.text,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final _PettyCashPalette palette;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: palette.headerButton,
+    shape: RoundedRectangleBorder(
+      borderRadius: PettyCashTheme.iconRadius,
+      side: BorderSide(color: palette.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.compact),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: PettyCashTheme.primary.withValues(alpha: 0.16),
+                borderRadius: PettyCashTheme.iconRadius,
+              ),
+              child: Icon(icon, size: 18, color: palette.link),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: PettyCashTheme.rowCaption.copyWith(
+                      color: palette.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PettyCashTheme.rowTitle.copyWith(
+                      color: palette.text,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _BalanceCard extends StatefulWidget {

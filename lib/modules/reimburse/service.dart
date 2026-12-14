@@ -104,7 +104,7 @@ class ApiReimburseService implements ReimburseService {
         'title': category,
         'category': category,
         'amount': amount,
-        'date': date.toIso8601String(),
+        'date': _apiDate(date),
         'description': description,
         'status': 'PENDING',
         'details': jsonEncode([
@@ -112,7 +112,11 @@ class ApiReimburseService implements ReimburseService {
             'category': category,
             'description': description,
             'amount': amount,
-            'date': date.toIso8601String(),
+            // Server menolak ISO lengkap untuk tanggal rincian; pakai
+            // yyyy-MM-dd seperti <input type="date"> di web.
+            'date': _dayOnly(date),
+            'expenseDate': _dayOnly(date),
+            'transactionDate': _dayOnly(date),
             'receiptUrls': <String>[],
           },
         ]),
@@ -282,3 +286,13 @@ class MockReimburseService implements ReimburseService {
     return updated;
   }
 }
+
+/// Format tanggal seperti `Date.toISOString()` di JavaScript
+/// (`2026-12-08T00:00:00.000Z`). Tanggal kalender dipertahankan.
+String _apiDate(DateTime date) =>
+    DateTime.utc(date.year, date.month, date.day).toIso8601String();
+
+String _dayOnly(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

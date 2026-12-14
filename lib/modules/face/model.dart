@@ -76,15 +76,18 @@ class FaceVerifyResult {
 
   // Terverifikasi dari kontrak frontend /face-recognition/verify.
   factory FaceVerifyResult.fromJson(Map<String, dynamic> json) {
+    // Satu sumber kebenaran: pesan bawaan harus mengikuti status yang sama.
+    final matched = json['ok'] as bool? ?? json['matched'] as bool? ?? false;
+    final serverMessage = json['message'] as String?;
     return FaceVerifyResult(
-      matched: json['ok'] as bool? ?? json['matched'] as bool? ?? false,
+      matched: matched,
       score: (json['score'] as num?)?.toDouble(),
       reason: json['reason'] as String?,
-      message:
-          json['message'] as String? ??
-          ((json['matched'] as bool? ?? false)
-              ? 'Wajah berhasil diverifikasi.'
-              : 'Wajah tidak cocok.'),
+      message: serverMessage != null && serverMessage.trim().isNotEmpty
+          ? serverMessage
+          : matched
+          ? 'Wajah berhasil diverifikasi.'
+          : 'Wajah tidak cocok.',
       verificationToken:
           json['verificationToken'] as String? ?? json['token'] as String?,
       faceCaptureBase64: json['faceCaptureBase64'] as String?,
@@ -111,16 +114,27 @@ enum FaceAutoCapturePose {
   tengokKiri,
   mengirim;
 
-  bool matchesYaw(double yaw, {double centerYaw = 0, double? firstTurnSign}) =>
-      switch (this) {
-        FaceAutoCapturePose.tengahPertama => (yaw - centerYaw).abs() <= 8,
-        FaceAutoCapturePose.tengokKanan => (yaw - centerYaw).abs() >= 7,
-        FaceAutoCapturePose.tengokKiri =>
-          (yaw - centerYaw).abs() >= 7 &&
-              firstTurnSign != null &&
-              (yaw - centerYaw).sign != firstTurnSign.sign,
-        FaceAutoCapturePose.mengirim => false,
-      };
+  /// [returnedToCenter]: wajah sudah kembali lurus setelah tengok pertama.
+  /// Tengok kedua diterima ke sisi berlawanan, atau ke sisi mana pun bila
+  /// pengguna sudah kembali lurus dulu (tetap dua gerakan terpisah = liveness).
+  bool matchesYaw(
+    double yaw, {
+    double centerYaw = 0,
+    double? firstTurnSign,
+    bool returnedToCenter = false,
+  }) {
+    final delta = yaw - centerYaw;
+    return switch (this) {
+      FaceAutoCapturePose.tengahPertama => delta.abs() <= 8,
+      FaceAutoCapturePose.tengokKanan => delta.abs() >= 6,
+      FaceAutoCapturePose.tengokKiri =>
+        delta.abs() >= 6 &&
+            (returnedToCenter ||
+                firstTurnSign == null ||
+                delta.sign != firstTurnSign.sign),
+      FaceAutoCapturePose.mengirim => false,
+    };
+  }
 
   FaceAutoCapturePose get next => switch (this) {
     FaceAutoCapturePose.tengahPertama => FaceAutoCapturePose.tengokKanan,
@@ -199,7 +213,7 @@ class FaceFlowState {
           // Frame lurus diambil diam-diam sebagai referensi pencocokan.
           FaceAutoCapturePose.tengahPertama ||
           FaceAutoCapturePose.tengokKanan => 'Tengok perlahan ke kanan',
-          FaceAutoCapturePose.tengokKiri => 'Tengok perlahan ke kiri',
+          FaceAutoCapturePose.tengokKiri => 'Sekarang tengok ke kiri',
           FaceAutoCapturePose.mengirim => 'Memverifikasi wajah...',
         }
       : switch (step) {
