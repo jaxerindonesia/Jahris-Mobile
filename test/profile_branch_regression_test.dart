@@ -386,6 +386,8 @@ void main() {
             date: DateTime(2026, 10, 21),
             description: 'Pengujian regresi',
             receiptPath: 'bukti.jpg',
+            bankName: 'BCA',
+            accountNumber: '1234567890',
           );
 
       expect(attendance.employeeName, employeeName);

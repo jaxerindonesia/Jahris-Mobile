@@ -30,7 +30,11 @@ abstract final class AppTheme {
     required Color muted,
     required Color border,
   }) {
-    final base = ThemeData(brightness: brightness, useMaterial3: true);
+    final base = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      fontFamily: GoogleFonts.inter().fontFamily,
+    );
     final body = GoogleFonts.interTextTheme(base.textTheme)
         .apply(bodyColor: text, displayColor: text);
     final textTheme = body.copyWith(
@@ -80,6 +84,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(foregroundColor: AppColors.onPrimary),
       ),
       textTheme: textTheme,
+      primaryTextTheme: GoogleFonts.interTextTheme(base.primaryTextTheme),
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         foregroundColor: text,

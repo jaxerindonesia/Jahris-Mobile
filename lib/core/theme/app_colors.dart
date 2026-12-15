@@ -12,6 +12,8 @@ abstract final class AppColors {
   static const darkBackground = Color(0xFF03081E);
   static const darkGradientMiddle = Color(0xFF08213F);
   static const darkGradientEnd = Color(0xFF1B2D68);
+  // Cahaya biru lembut di latar gelap (mengikuti desain Stitch).
+  static const darkGlowBottom = Color(0x803D7CFF);
   static const darkSurface = Color(0xE6263567);
   static const darkSurfaceRaised = Color(0xFF263567);
   static const darkNavSurface = Color(0xF2263567);
@@ -60,6 +62,7 @@ abstract final class AppSizes {
   static const quickAction = 72.0;
   static const progress = 8.0;
   static const navHeight = 60.0;
+  static const navItemWidth = 72.0;
   static const navOuterHeight = 70.0;
   static const navCenterButton = 58.0;
   static const navIndicator = 3.0;

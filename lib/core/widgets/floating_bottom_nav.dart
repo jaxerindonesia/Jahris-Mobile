@@ -42,42 +42,54 @@ class FloatingBottomNav extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.sm,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            height: AppSizes.navHeight,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? AppColors.darkNavSurface
-                  : AppColors.lightSurface.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: isDark
-                    ? AppColors.onPrimary.withValues(alpha: 0.16)
-                    : AppColors.lightBorder,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: List.generate(_icons.length, (index) {
-                return Expanded(
-                  child: _NavigationItem(
-                    iconAsset: _icons[index],
-                    label: labels[index],
-                    selected: currentIndex == index,
-                    onTap: () => onSelected(index),
+      // Lebar mengikuti jumlah item supaya jarak antar-ikon tetap rapat
+      // (mis. 4 item tidak merenggang memenuhi layar).
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: _icons.length * AppSizes.navItemWidth,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                height: AppSizes.navHeight,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkNavSurface
+                      : AppColors.lightSurface.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.onPrimary.withValues(alpha: 0.16)
+                        : AppColors.lightBorder,
                   ),
-                );
-              }),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.28 : 0.08,
+                      ),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: List.generate(_icons.length, (index) {
+                    return Expanded(
+                      child: _NavigationItem(
+                        iconAsset: _icons[index],
+                        label: labels[index],
+                        selected: currentIndex == index,
+                        onTap: () => onSelected(index),
+                      ),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
         ),
@@ -122,7 +134,7 @@ class _NavigationItem extends StatelessWidget {
               curve: Curves.easeOut,
               height: 50,
               constraints: const BoxConstraints(minWidth: 60),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 color: selected ? AppColors.primary : AppColors.transparent,
@@ -141,33 +153,36 @@ class _NavigationItem extends StatelessWidget {
                       ]
                     : null,
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(
-                      iconAsset,
-                      width: AppSizes.navIcon,
-                      height: AppSizes.navIcon,
-                      colorFilter: ColorFilter.mode(
-                        foreground,
-                        BlendMode.srcIn,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Ikon ukuran tetap; hanya teks yang menyesuaikan lebar.
+                  SvgPicture.asset(
+                    iconAsset,
+                    width: AppSizes.navIcon,
+                    height: AppSizes.navIcon,
+                    colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
+                  ),
+                  const SizedBox(height: 3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: foreground,
+                          fontSize: 10,
+                          height: 1.1,
+                          letterSpacing: 0.1,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: foreground,
-                        fontSize: 10.5,
-                        height: 1.1,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

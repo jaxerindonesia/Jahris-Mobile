@@ -10,11 +10,11 @@ abstract final class DashboardTheme {
     stops: [0, 0.75],
   );
   static const green = Color(0xFF00CD71);
-  static const greenLight = Color(0xFF13DE8C);
+  static const greenLight = Color(0xFF22EA80);
   static const location = Color(0xFF28E7B5);
   static const muted = Color(0xFF8E9CB8);
-  static const halo = Color(0xFF245D60);
-  static const glow = Color(0x5500CC83);
+  static const halo = Color(0xFF1E7A58);
+  static const glow = Color(0x8800E07A);
   static const white = AppColors.onPrimary;
   static const ink = Color(0xFF0B1435);
   static const divider = Color(0xFF2C3A62);

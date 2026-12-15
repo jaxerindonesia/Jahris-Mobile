@@ -140,6 +140,8 @@ class ReimburseController extends AsyncNotifier<ReimburseState> {
     required DateTime date,
     required String description,
     required String? receiptPath,
+    required String bankName,
+    required String accountNumber,
   }) async {
     final current = state.value;
     if (current == null) return false;
@@ -161,6 +163,8 @@ class ReimburseController extends AsyncNotifier<ReimburseState> {
             date: date,
             description: description.trim(),
             receiptPath: receiptPath,
+            bankName: bankName.trim(),
+            accountNumber: accountNumber.trim(),
           );
       state = AsyncData(
         current.copyWith(

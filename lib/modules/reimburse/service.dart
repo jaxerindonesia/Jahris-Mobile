@@ -16,6 +16,8 @@ abstract interface class ReimburseService {
     required DateTime date,
     required String description,
     required String receiptPath,
+    required String bankName,
+    required String accountNumber,
   });
   Future<Reimbursement> decide(
     String id, {
@@ -96,32 +98,29 @@ class ApiReimburseService implements ReimburseService {
     required DateTime date,
     required String description,
     required String receiptPath,
+    required String bankName,
+    required String accountNumber,
   }) async {
+    final form = FormData.fromMap({
+      'userId': userId,
+      'title': category,
+      'bankName': bankName,
+      'accountNumber': accountNumber,
+      'description': description,
+      'details': jsonEncode([
+        {
+          'category': category,
+          'description': description,
+          'amount': amount,
+          'date': _dayOnly(date),
+          'receiptUrls': <String>[],
+        },
+      ]),
+      'receipt-0': await MultipartFile.fromFile(receiptPath),
+    });
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.reimbursements,
-      data: FormData.fromMap({
-        'userId': userId,
-        'title': category,
-        'category': category,
-        'amount': amount,
-        'date': _apiDate(date),
-        'description': description,
-        'status': 'PENDING',
-        'details': jsonEncode([
-          {
-            'category': category,
-            'description': description,
-            'amount': amount,
-            // Server menolak ISO lengkap untuk tanggal rincian; pakai
-            // yyyy-MM-dd seperti <input type="date"> di web.
-            'date': _dayOnly(date),
-            'expenseDate': _dayOnly(date),
-            'transactionDate': _dayOnly(date),
-            'receiptUrls': <String>[],
-          },
-        ]),
-        'receipt-0': await MultipartFile.fromFile(receiptPath),
-      }),
+      data: form,
     );
     return Reimbursement.fromJson(apiObject(response.data));
   }
@@ -169,7 +168,7 @@ class MockReimburseService implements ReimburseService {
     Reimbursement(
       id: 'reimburse-2',
       employeeName: 'Pengguna JAHRIS',
-      category: 'Konsumsi',
+      category: 'Makan & Minum',
       amount: 325000,
       date: DateTime(2026, 10, 22),
       status: 'Disetujui',
@@ -196,7 +195,7 @@ class MockReimburseService implements ReimburseService {
     Reimbursement(
       id: 'reimburse-5',
       employeeName: 'Pengguna JAHRIS',
-      category: 'Operasional',
+      category: 'Peralatan Kerja',
       amount: 89000,
       date: DateTime(2026, 10, 3),
       status: 'Ditolak',
@@ -253,6 +252,8 @@ class MockReimburseService implements ReimburseService {
     required DateTime date,
     required String description,
     required String receiptPath,
+    required String bankName,
+    required String accountNumber,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     final item = Reimbursement(
@@ -286,11 +287,6 @@ class MockReimburseService implements ReimburseService {
     return updated;
   }
 }
-
-/// Format tanggal seperti `Date.toISOString()` di JavaScript
-/// (`2026-12-08T00:00:00.000Z`). Tanggal kalender dipertahankan.
-String _apiDate(DateTime date) =>
-    DateTime.utc(date.year, date.month, date.day).toIso8601String();
 
 String _dayOnly(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'

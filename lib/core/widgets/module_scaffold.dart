@@ -96,62 +96,66 @@ class ModuleScaffold extends ConsumerWidget {
                           ))
               : null,
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: contentPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showAppHeader) ...[
-                  AppHeader(
-                    notificationCount: unreadCount,
-                    profileMode: profileHeader,
-                    userName: user?.name,
-                    role: user?.role,
-                    tenantName: user?.tenantName,
-                    onSearchPressed: profileHeader
-                        ? () => context.push('/employees')
-                        : null,
-                    onNotificationPressed: () => context.push('/notifications'),
-                    onMenuPressed: () => _openMenu(context, ref, user),
-                  ),
-                  SizedBox(
-                    height: profileHeader ? AppSpacing.md : AppSpacing.lg,
-                  ),
-                ],
-                if (showPageHeading) ...[
-                  if (showBackButton)
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Kembali',
-                          onPressed: context.pop,
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                        ),
-                        Expanded(
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        const SizedBox(width: AppSizes.touchTarget),
-                      ],
-                    )
-                  else
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+        child: _BlueGlow(
+          enabled: Theme.of(context).brightness == Brightness.dark,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: contentPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showAppHeader) ...[
+                    AppHeader(
+                      notificationCount: unreadCount,
+                      profileMode: profileHeader,
+                      userName: user?.name,
+                      role: user?.role,
+                      tenantName: user?.tenantName,
+                      onSearchPressed: profileHeader
+                          ? () => context.push('/employees')
+                          : null,
+                      onNotificationPressed: () =>
+                          context.push('/notifications'),
+                      onMenuPressed: () => _openMenu(context, ref, user),
                     ),
-                  if (subtitle case final value?) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(value, style: Theme.of(context).textTheme.bodySmall),
+                    SizedBox(
+                      height: profileHeader ? AppSpacing.md : AppSpacing.lg,
+                    ),
                   ],
-                  const SizedBox(height: AppSpacing.md),
+                  if (showPageHeading) ...[
+                    if (showBackButton)
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Kembali',
+                            onPressed: context.pop,
+                            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                          ),
+                          Expanded(
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.touchTarget),
+                        ],
+                      )
+                    else
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    if (subtitle case final value?) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(value, style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  Expanded(child: body),
                 ],
-                Expanded(child: body),
-              ],
+              ),
             ),
           ),
         ),
@@ -309,6 +313,30 @@ class _MenuTile extends StatelessWidget {
       title: Text(label),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
+    );
+  }
+}
+
+/// Gradasi biru lembut dari bawah layar, sama di semua halaman. Cahaya
+/// tengah hanya ada di tombol Check In (lihat DashboardTheme.glow).
+class _BlueGlow extends StatelessWidget {
+  const _BlueGlow({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, 1.2),
+          radius: 1.3,
+          colors: [AppColors.darkGlowBottom, AppColors.transparent],
+        ),
+      ),
+      child: child,
     );
   }
 }

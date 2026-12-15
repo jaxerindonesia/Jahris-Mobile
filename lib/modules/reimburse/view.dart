@@ -495,6 +495,13 @@ class _ReimburseCard extends StatelessWidget {
         value.contains('klinik')) {
       return Icons.add_box_outlined;
     }
+    if (value.contains('akomodasi') || value.contains('hotel')) {
+      return Icons.hotel_outlined;
+    }
+    if (value.contains('peralatan')) return Icons.handyman_outlined;
+    if (value.contains('komunikasi') || value.contains('pulsa')) {
+      return Icons.phone_android_outlined;
+    }
     return Icons.receipt_long_outlined;
   }
 }
@@ -689,10 +696,14 @@ class _ReimburseForm extends ConsumerStatefulWidget {
 
 class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
   static const _categories = <(String, IconData)>[
+    // Harus sama persis dengan pilihan kategori di web; server menolak
+    // nama lain ("Pilih kategori pada rincian 1").
     ('Transportasi', Icons.directions_car_rounded),
-    ('Konsumsi', Icons.restaurant_rounded),
     ('Akomodasi', Icons.hotel_rounded),
-    ('Operasional', Icons.work_outline_rounded),
+    ('Makan & Minum', Icons.restaurant_rounded),
+    ('Kesehatan', Icons.medical_services_rounded),
+    ('Peralatan Kerja', Icons.handyman_rounded),
+    ('Komunikasi', Icons.phone_android_rounded),
     ('Lainnya', Icons.more_horiz_rounded),
   ];
   static const _quickAmounts = <int>[50000, 100000, 250000, 500000];
@@ -705,17 +716,64 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
   DateTime _date = DateTime.now();
   String _description = '';
   String? _receiptPath;
+  String _bankName = '';
+  String _accountNumber = '';
   bool _submitting = false;
 
   bool get _descriptionValid => _description.trim().length >= 5;
+  bool get _bankValid => _bankName.trim().length >= 2;
+  bool get _accountValid => _accountNumber.trim().length >= 5;
 
-  bool get _isValid => _amount > 0 && _descriptionValid && _receiptPath != null;
+  bool get _isValid =>
+      _amount > 0 &&
+      _descriptionValid &&
+      _bankValid &&
+      _accountValid &&
+      _receiptPath != null;
 
   int get _filledSteps =>
       1 +
       (_amount > 0 ? 1 : 0) +
       (_descriptionValid ? 1 : 0) +
+      (_bankValid ? 1 : 0) +
+      (_accountValid ? 1 : 0) +
       (_receiptPath != null ? 1 : 0);
+
+  Widget _plainField({
+    required _FormPalette palette,
+    required bool valid,
+    required String hint,
+    required ValueChanged<String> onChanged,
+    TextInputType? keyboardType,
+    TextCapitalization capitalization = TextCapitalization.none,
+    List<TextInputFormatter>? formatters,
+  }) => _FieldBox(
+    palette: palette,
+    highlight: valid,
+    child: TextField(
+      keyboardType: keyboardType,
+      textCapitalization: capitalization,
+      inputFormatters: formatters,
+      style: ReimburseTheme.fieldValue.copyWith(
+        color: palette.text,
+        fontWeight: FontWeight.w500,
+      ),
+      cursorColor: ReimburseTheme.primary,
+      decoration: InputDecoration(
+        isCollapsed: true,
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        hintText: hint,
+        hintStyle: ReimburseTheme.fieldHint.copyWith(
+          color: palette.muted,
+          fontSize: 14,
+        ),
+      ),
+      onChanged: onChanged,
+    ),
+  );
 
   @override
   void dispose() {
@@ -752,24 +810,62 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: _SourceOption(
-                  icon: Icons.photo_camera_rounded,
-                  label: 'Kamera',
-                  palette: palette,
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: palette.handle,
+                    borderRadius: ReimburseTheme.pillRadius,
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.compact),
-              Expanded(
-                child: _SourceOption(
-                  icon: Icons.photo_library_rounded,
-                  label: 'Galeri',
-                  palette: palette,
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Unggah Struk',
+                style: ReimburseTheme.sheetTitle.copyWith(color: palette.text),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Pastikan nominal dan tanggal pada struk terlihat jelas.',
+                style: ReimburseTheme.sheetSubtitle.copyWith(
+                  color: palette.muted,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SourceOption(
+                icon: Icons.photo_camera_rounded,
+                label: 'Ambil Foto',
+                caption: 'Foto struk langsung dengan kamera',
+                palette: palette,
+                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _SourceOption(
+                icon: Icons.photo_library_rounded,
+                label: 'Pilih dari Galeri',
+                caption: 'Gunakan foto struk yang sudah ada',
+                palette: palette,
+                onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(
+                onPressed: () => Navigator.pop(sheetContext),
+                child: Text(
+                  'Batal',
+                  style: ReimburseTheme.fieldValue.copyWith(
+                    color: palette.muted,
+                  ),
                 ),
               ),
             ],
@@ -792,6 +888,8 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
       final missing = [
         if (_amount <= 0) 'nominal',
         if (!_descriptionValid) 'keterangan (min. 5 huruf)',
+        if (!_bankValid) 'bank tujuan',
+        if (!_accountValid) 'no. rekening',
         if (_receiptPath == null) 'foto struk',
       ];
       showAppSnackBar(
@@ -810,6 +908,8 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
           date: _date,
           description: _description,
           receiptPath: _receiptPath,
+          bankName: _bankName,
+          accountNumber: _accountNumber,
         );
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -869,7 +969,7 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
               _FormHeader(
                 palette: palette,
                 filled: _filledSteps,
-                total: 4,
+                total: 6,
                 onClose: () => Navigator.pop(context),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -1077,6 +1177,27 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                   ),
                   onChanged: (value) => setState(() => _description = value),
                 ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // ---------- Rekening tujuan ----------
+              _FieldLabel('Bank tujuan', palette: palette),
+              _plainField(
+                palette: palette,
+                valid: _bankValid,
+                hint: 'Contoh: BCA',
+                capitalization: TextCapitalization.characters,
+                onChanged: (value) => setState(() => _bankName = value),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _FieldLabel('No. rekening', palette: palette),
+              _plainField(
+                palette: palette,
+                valid: _accountValid,
+                hint: 'Contoh: 1234567890',
+                keyboardType: TextInputType.number,
+                formatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (value) => setState(() => _accountNumber = value),
               ),
               const SizedBox(height: AppSpacing.lg),
 
@@ -1734,12 +1855,14 @@ class _SourceOption extends StatelessWidget {
   const _SourceOption({
     required this.icon,
     required this.label,
+    required this.caption,
     required this.palette,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final String caption;
   final _FormPalette palette;
   final VoidCallback onTap;
 
@@ -1756,15 +1879,40 @@ class _SourceOption extends StatelessWidget {
       ),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: Column(
+        padding: const EdgeInsets.all(AppSpacing.compact),
+        child: Row(
           children: [
-            Icon(icon, size: 28, color: ReimburseTheme.primary),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              label,
-              style: ReimburseTheme.fieldValue.copyWith(color: palette.text),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: palette.iconFill,
+                borderRadius: ReimburseTheme.iconRadius,
+              ),
+              child: Icon(icon, size: 22, color: ReimburseTheme.primary),
             ),
+            const SizedBox(width: AppSpacing.compact),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: ReimburseTheme.fieldValue.copyWith(
+                      color: palette.text,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    caption,
+                    style: ReimburseTheme.fieldHint.copyWith(
+                      color: palette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: palette.muted),
           ],
         ),
       ),
