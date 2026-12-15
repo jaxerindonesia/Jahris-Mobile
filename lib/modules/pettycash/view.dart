@@ -432,7 +432,7 @@ class _UsageFormState extends ConsumerState<_UsageForm> {
               'Catat Transaksi Kas',
               style: PettyCashTheme.title.copyWith(
                 color: palette.text,
-                fontSize: 18,
+                fontSize: AppFontSize.heading,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -493,7 +493,7 @@ class _UsageFormState extends ConsumerState<_UsageForm> {
               inputFormatters: [_ThousandsFormatter()],
               style: PettyCashTheme.balanceValue.copyWith(
                 color: accent,
-                fontSize: 26,
+                fontSize: AppFontSize.display,
               ),
               decoration: field('0', Icons.payments_outlined).copyWith(
                 prefixIcon: Padding(
@@ -511,7 +511,7 @@ class _UsageFormState extends ConsumerState<_UsageForm> {
                 prefixIconConstraints: const BoxConstraints(),
                 hintStyle: PettyCashTheme.balanceValue.copyWith(
                   color: palette.muted.withValues(alpha: 0.5),
-                  fontSize: 26,
+                  fontSize: AppFontSize.display,
                 ),
               ),
             ),
@@ -744,7 +744,7 @@ class _FundChoice extends StatelessWidget {
                   'Sisa saldo',
                   style: PettyCashTheme.rowCaption.copyWith(
                     color: palette.muted,
-                    fontSize: 11,
+                    fontSize: AppFontSize.caption,
                   ),
                 ),
                 Text(
@@ -862,7 +862,7 @@ class _ActionTile extends StatelessWidget {
                     label,
                     style: PettyCashTheme.rowCaption.copyWith(
                       color: palette.muted,
-                      fontSize: 11,
+                      fontSize: AppFontSize.caption,
                     ),
                   ),
                   Text(
@@ -871,7 +871,7 @@ class _ActionTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: PettyCashTheme.rowTitle.copyWith(
                       color: palette.text,
-                      fontSize: 13,
+                      fontSize: AppFontSize.body,
                     ),
                   ),
                 ],

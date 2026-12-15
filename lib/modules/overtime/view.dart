@@ -8,6 +8,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/overtime_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/list_states.dart';
 import '../face/model.dart';
@@ -509,7 +510,7 @@ class _Content extends ConsumerWidget {
                 'Belum ada pengajuan lembur.',
                 textAlign: TextAlign.center,
                 style: OvertimeTheme.tileNote.copyWith(
-                  fontSize: 13,
+                  fontSize: AppFontSize.body,
                   color: palette.muted,
                 ),
               ),
@@ -736,21 +737,14 @@ class _HistoryCard extends ConsumerWidget {
   final bool busy;
 
   Future<void> _checkOut(BuildContext context, WidgetRef ref) async {
-    final attach = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Check Out Lembur'),
-        content: const Text('Lampirkan bukti pekerjaan lembur? (opsional)'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Tanpa Bukti'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Pilih File'),
-          ),
-        ],
+    final attach = await showAppDialog<bool>(
+      context,
+      const AppDialog(
+        title: 'Check Out Lembur',
+        message: 'Lampirkan bukti pekerjaan lembur? (opsional)',
+        icon: Icons.logout_rounded,
+        cancelLabel: 'Tanpa Bukti',
+        confirmLabel: 'Pilih File',
       ),
     );
     if (attach == null || !context.mounted) return;
@@ -775,25 +769,19 @@ class _HistoryCard extends ConsumerWidget {
 
   Future<void> _reject(BuildContext context, WidgetRef ref) async {
     final reason = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Tolak Lembur'),
+    final confirmed = await showAppDialog<bool>(
+      context,
+      AppDialog(
+        title: 'Tolak Lembur',
+        message: 'Tuliskan alasan penolakan pengajuan ini.',
+        icon: Icons.close_rounded,
+        tone: AppDialogTone.danger,
+        confirmLabel: 'Tolak',
         content: TextField(
           controller: reason,
           autofocus: true,
           decoration: const InputDecoration(labelText: 'Alasan penolakan'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Tolak'),
-          ),
-        ],
       ),
     );
     final text = reason.text;
@@ -856,30 +844,25 @@ class _HistoryCard extends ConsumerWidget {
           Icons.logout_rounded,
           () => _checkOut(context, ref),
         ),
-      if (item.isOwnedBy(currentUserId) &&
-          item.statusKind == OvertimeStatus.draft)
-        button('Hapus', Icons.delete_outline_rounded, () async {
-          final result = await controller.delete(item);
-          if (context.mounted) _notify(context, result);
-        }, danger: true),
       if (item.canDecide(currentUserId)) ...[
         button('Setujui', Icons.check_rounded, () async {
           // Backend mewajibkan metode bayar saat persetujuan terakhir.
-          final payMethod = await showDialog<String>(
-            context: context,
-            builder: (dialogContext) => SimpleDialog(
-              title: const Text('Metode Pembayaran Lembur'),
-              children: [
-                SimpleDialogOption(
-                  onPressed: () => Navigator.of(dialogContext).pop('PER_HOUR'),
-                  child: const Text('Per jam'),
-                ),
-                SimpleDialogOption(
-                  onPressed: () => Navigator.of(dialogContext).pop('PER_DAY'),
-                  child: const Text('Per hari'),
-                ),
-              ],
-            ),
+          final payMethod = await showAppChoiceDialog<String>(
+            context,
+            title: 'Metode Pembayaran Lembur',
+            icon: Icons.payments_outlined,
+            options: const [
+              AppDialogOption(
+                value: 'PER_HOUR',
+                label: 'Per jam',
+                icon: Icons.schedule_rounded,
+              ),
+              AppDialogOption(
+                value: 'PER_DAY',
+                label: 'Per hari',
+                icon: Icons.calendar_today_rounded,
+              ),
+            ],
           );
           if (payMethod == null) return;
           final result = await controller.decide(
@@ -899,8 +882,62 @@ class _HistoryCard extends ConsumerWidget {
     ];
   }
 
+  bool get _canDelete =>
+      item.isOwnedBy(currentUserId) && item.statusKind == OvertimeStatus.draft;
+
+  Future<bool> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Batalkan Lembur?',
+      message:
+          'Pengajuan lembur draft ini akan dihapus dan '
+          'tidak dapat dikembalikan.',
+      icon: Icons.delete_outline_rounded,
+      tone: AppDialogTone.danger,
+      cancelLabel: 'Tidak',
+      confirmLabel: 'Ya, Hapus',
+    );
+    if (!confirmed || !context.mounted) return false;
+    final result = await ref.read(overtimeProvider.notifier).delete(item);
+    if (context.mounted) _notify(context, result);
+    return result.ok;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final card = _buildCard(context, ref);
+    if (!_canDelete || busy) return card;
+    return Dismissible(
+      key: ValueKey('overtime-${item.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDelete(context, ref),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.danger.withValues(alpha: 0.85),
+          borderRadius: OvertimeTheme.tileRadius,
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: OvertimeTheme.white),
+            Text(
+              'Hapus',
+              style: TextStyle(
+                color: OvertimeTheme.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: card,
+    );
+  }
+
+  Widget _buildCard(BuildContext context, WidgetRef ref) {
     final actions = _actions(context, ref);
     final showName =
         item.employeeName != null && !item.isOwnedBy(currentUserId);
@@ -916,88 +953,109 @@ class _HistoryCard extends ConsumerWidget {
         borderRadius: OvertimeTheme.tileRadius,
         border: Border.all(color: palette.tileBorder),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              borderRadius: OvertimeTheme.iconRadius,
-              color: statusFill,
-            ),
-            child: Icon(Icons.timer_outlined, color: statusColor, size: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  borderRadius: OvertimeTheme.iconRadius,
+                  color: statusFill,
+                ),
+                child: Icon(Icons.timer_outlined, color: statusColor, size: 18),
+              ),
+              const SizedBox(width: AppSpacing.compact),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.date == null
+                          ? 'Tanggal belum tersedia'
+                          : DateFormat(
+                              'EEEE, d MMM yyyy',
+                              'id_ID',
+                            ).format(item.date!),
+                      style: OvertimeTheme.tileTitle.copyWith(
+                        color: palette.text,
+                      ),
+                    ),
+                    if (showName) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        item.employeeName!,
+                        style: OvertimeTheme.tileNote.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      range,
+                      style: OvertimeTheme.tileTime.copyWith(
+                        color: palette.tileTime,
+                      ),
+                    ),
+                    if (item.note case final note?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        note,
+                        style: OvertimeTheme.tileNote.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ],
+                    if (item.rejectReason case final reason?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Alasan: $reason',
+                        style: OvertimeTheme.tileNote.copyWith(
+                          color: _statusColor(context, item.status),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: statusFill,
+                  borderRadius: OvertimeTheme.pillRadius,
+                ),
+                child: Text(
+                  item.statusLabel,
+                  style: OvertimeTheme.status.copyWith(color: statusColor),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.compact),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.compact),
+            Row(spacing: AppSpacing.xs, children: actions),
+          ],
+          if (_canDelete) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.xs,
               children: [
+                Icon(Icons.swipe_left_rounded, size: 14, color: palette.muted),
                 Text(
-                  item.date == null
-                      ? 'Tanggal belum tersedia'
-                      : DateFormat(
-                          'EEEE, d MMM yyyy',
-                          'id_ID',
-                        ).format(item.date!),
-                  style: OvertimeTheme.tileTitle.copyWith(color: palette.text),
+                  'Geser ke kiri untuk membatalkan',
+                  style: OvertimeTheme.tileNote.copyWith(color: palette.muted),
                 ),
-                if (showName) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    item.employeeName!,
-                    style: OvertimeTheme.tileNote.copyWith(
-                      color: palette.muted,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                Text(
-                  range,
-                  style: OvertimeTheme.tileTime.copyWith(
-                    color: palette.tileTime,
-                  ),
-                ),
-                if (item.note case final note?) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    note,
-                    style: OvertimeTheme.tileNote.copyWith(
-                      color: palette.muted,
-                    ),
-                  ),
-                ],
-                if (item.rejectReason case final reason?) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Alasan: $reason',
-                    style: OvertimeTheme.tileNote.copyWith(
-                      color: _statusColor(context, item.status),
-                    ),
-                  ),
-                ],
-                if (actions.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.compact),
-                  Row(spacing: AppSpacing.xs, children: actions),
-                ],
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: statusFill,
-              borderRadius: OvertimeTheme.pillRadius,
-            ),
-            child: Text(
-              item.statusLabel,
-              style: OvertimeTheme.status.copyWith(color: statusColor),
-            ),
-          ),
+          ],
         ],
       ),
     );

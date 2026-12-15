@@ -53,30 +53,45 @@ abstract final class PettyCashTheme {
   static const iconRadius = BorderRadius.all(Radius.circular(12));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const balanceLabel = TextStyle(fontSize: 12, color: balanceCaption);
+  static const balanceLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: balanceCaption,
+  );
   static const balanceValue = TextStyle(
-    fontSize: 30,
+    fontSize: AppFontSize.display,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const balanceMeta = TextStyle(fontSize: 12, color: balanceCaption);
-  static const button = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+  static const balanceMeta = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: balanceCaption,
+  );
+  static const button = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w700,
+  );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const linkText = TextStyle(fontSize: 12, color: link);
+  static const linkText = TextStyle(fontSize: AppFontSize.caption, color: link);
   static const rowTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const rowCaption = TextStyle(fontSize: 12, color: muted);
-  static const amount = TextStyle(fontSize: 14, fontWeight: FontWeight.w800);
+  static const rowCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const amount = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w800,
+  );
 }

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_version.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/profile_theme.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/list_states.dart';
 import '../../core/widgets/module_scaffold.dart';
 import '../../core/widgets/primary_button.dart';
@@ -251,7 +253,9 @@ class _ProfileContent extends ConsumerWidget {
               _MenuRow(
                 icon: Icons.info_outline_rounded,
                 title: context.l10n.profileAbout,
-                subtitle: 'v1.0.0',
+                subtitle: ref
+                    .watch(appVersionProvider)
+                    .whenOrNull(data: (v) => v.label),
               ),
             ],
           ),
@@ -281,28 +285,16 @@ class _ProfileContent extends ConsumerWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.profileLogoutTitle),
-        content: Text(context.l10n.profileLogoutBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.onPrimary,
-              backgroundColor: AppColors.danger,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.l10n.profileLogout),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: context.l10n.profileLogoutTitle,
+      message: context.l10n.profileLogoutBody,
+      icon: Icons.logout_rounded,
+      tone: AppDialogTone.danger,
+      cancelLabel: context.l10n.commonCancel,
+      confirmLabel: context.l10n.profileLogout,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await ref.read(authProvider.notifier).logout();
     }
   }

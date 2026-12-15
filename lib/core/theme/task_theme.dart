@@ -26,46 +26,54 @@ abstract final class TaskTheme {
   static const cardRadius = BorderRadius.all(Radius.circular(20));
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
   static const heading = TextStyle(
-    fontSize: 24,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w700,
   );
-  static const date = TextStyle(fontSize: 12, color: muted);
+  static const date = TextStyle(fontSize: AppFontSize.caption, color: muted);
   static const progressCaption = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     height: 1.2,
     color: Color(0xFFDBE5FF),
   );
   static const progressTitle = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     height: 1.2,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const percent = TextStyle(
-    fontSize: 22,
+    fontSize: AppFontSize.large,
     height: 1,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const weekday = TextStyle(fontSize: 10, height: 1.2, color: muted);
+  static const weekday = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.2,
+    color: muted,
+  );
   static const day = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
   static const filter = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w400,
     color: muted,
   );
   static const title = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     height: 1.2,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w700,
   );
-  static const metadata = TextStyle(fontSize: 11, height: 1.2, color: muted);
-  static const priority = TextStyle(fontSize: 10, height: 1.2);
+  static const metadata = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.2,
+    color: muted,
+  );
+  static const priority = TextStyle(fontSize: AppFontSize.micro, height: 1.2);
   // Sheet "Tugas Baru"
   static const sheetGradient = LinearGradient(
     begin: Alignment.topCenter,
@@ -92,27 +100,37 @@ abstract final class TaskTheme {
   static const lightReminderFill = Color(0xFFEEF0F5);
   static const priorityRadius = BorderRadius.all(Radius.circular(10));
   static const sheetTitle = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     height: 1.2,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const sheetLabel = TextStyle(fontSize: 12, height: 1.2, color: muted);
-  static const fieldText = TextStyle(fontSize: 14, color: white);
-  static const fieldHint = TextStyle(fontSize: 14, color: Color(0xFF6E7899));
+  static const sheetLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.2,
+    color: muted,
+  );
+  static const fieldText = TextStyle(fontSize: AppFontSize.body, color: white);
+  static const fieldHint = TextStyle(
+    fontSize: AppFontSize.body,
+    color: Color(0xFF6E7899),
+  );
   static const chipText = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w500,
     color: Color(0xFFD5DCF0),
   );
   static const reminderTitle = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );
-  static const reminderCaption = TextStyle(fontSize: 11, color: muted);
+  static const reminderCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
   static const saveText = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );

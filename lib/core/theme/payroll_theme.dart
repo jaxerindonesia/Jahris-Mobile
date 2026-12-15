@@ -38,56 +38,74 @@ abstract final class PayrollTheme {
   static const iconRadius = BorderRadius.all(Radius.circular(10));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const tab = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+  static const tab = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w700,
+  );
   static const badge = TextStyle(
-    fontSize: 11,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const heroLabel = TextStyle(fontSize: 12, color: heroCaption);
+  static const heroLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: heroCaption,
+  );
   static const heroValue = TextStyle(
-    fontSize: 30,
+    fontSize: AppFontSize.display,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const heroMeta = TextStyle(fontSize: 12, color: heroCaption);
+  static const heroMeta = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: heroCaption,
+  );
   static const pdfButton = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: pdfText,
   );
-  static const group = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+  static const group = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w700,
+  );
   static const lineLabelColor = Color(0xFFC9D1E8);
-  static const lineLabel = TextStyle(fontSize: 13, color: lineLabelColor);
+  static const lineLabel = TextStyle(
+    fontSize: AppFontSize.body,
+    color: lineLabelColor,
+  );
   static const lineValue = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );
   static const total = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const totalValue = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w800,
     color: white,
   );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const rowTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const rowCaption = TextStyle(fontSize: 12, color: muted);
+  static const rowCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
 }

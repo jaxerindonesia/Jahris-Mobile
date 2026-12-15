@@ -39,32 +39,32 @@ abstract final class AppTheme {
         .apply(bodyColor: text, displayColor: text);
     final textTheme = body.copyWith(
       displaySmall: GoogleFonts.inter(
-        fontSize: 30,
+        fontSize: AppFontSize.display,
         height: 38 / 30,
         fontWeight: FontWeight.w700,
         color: text,
       ),
       headlineMedium: GoogleFonts.inter(
-        fontSize: 24,
+        fontSize: AppFontSize.large,
         height: 32 / 24,
         fontWeight: FontWeight.w700,
         color: text,
       ),
       headlineSmall: GoogleFonts.inter(
-        fontSize: 20,
+        fontSize: AppFontSize.large,
         height: 28 / 20,
         fontWeight: FontWeight.w600,
         color: text,
       ),
       titleMedium: GoogleFonts.inter(
-        fontSize: 16,
+        fontSize: AppFontSize.title,
         height: 22 / 16,
         fontWeight: FontWeight.w600,
         color: text,
       ),
-      bodySmall: GoogleFonts.inter(fontSize: 12, color: muted),
+      bodySmall: GoogleFonts.inter(fontSize: AppFontSize.caption, color: muted),
       labelMedium: GoogleFonts.inter(
-        fontSize: 12,
+        fontSize: AppFontSize.caption,
         fontWeight: FontWeight.w600,
         color: text,
       ),
@@ -119,7 +119,7 @@ abstract final class AppTheme {
             : AppColors.lightSurface,
         contentTextStyle: TextStyle(
           color: text,
-          fontSize: 14,
+          fontSize: AppFontSize.body,
           fontWeight: FontWeight.w600,
         ),
         actionTextColor: AppColors.primary,

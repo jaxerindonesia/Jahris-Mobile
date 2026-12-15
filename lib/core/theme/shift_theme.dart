@@ -69,52 +69,58 @@ abstract final class ShiftTheme {
   static const headerButton = 36.0;
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const weekday = TextStyle(fontSize: 11, color: muted);
+  static const weekday = TextStyle(fontSize: AppFontSize.caption, color: muted);
   static const day = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     height: 1.2,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const badge = TextStyle(
-    fontSize: 11,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w500,
     color: Color(0xFFC9D6FF),
   );
   static const heroTitle = TextStyle(
-    fontSize: 24,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: white,
   );
   static const heroTime = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: Color(0xFFDDE5FF),
   );
-  static const heroMeta = TextStyle(fontSize: 12, color: Color(0xFFC9D6FF));
+  static const heroMeta = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: Color(0xFFC9D6FF),
+  );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const tileTitle = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const tileDate = TextStyle(fontSize: 11, color: muted);
+  static const tileDate = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
   static const tileTime = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const button = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );

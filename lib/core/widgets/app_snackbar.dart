@@ -234,7 +234,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
                                       style: TextStyle(
                                         color: color,
                                         fontWeight: FontWeight.w700,
-                                        fontSize: 15,
+                                        fontSize: AppFontSize.title,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -242,7 +242,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
                                       widget.message,
                                       style: TextStyle(
                                         color: textColor,
-                                        fontSize: 14,
+                                        fontSize: AppFontSize.body,
                                         height: 1.3,
                                       ),
                                     ),

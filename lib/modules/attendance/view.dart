@@ -67,16 +67,7 @@ class _AttendanceDesignFrame extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SizedBox(
-      width: constraints.maxWidth,
-      child: FittedBox(
-        fit: BoxFit.fitWidth,
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: AttendanceTheme.designWidth, child: child),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => child;
 }
 
 class _AttendanceHeader extends StatelessWidget {
@@ -594,14 +585,16 @@ class _AttendancePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.17),
+      color: color.withValues(alpha: 0.14),
       borderRadius: AttendanceTheme.pillRadius,
     ),
     child: Text(
       label,
-      style: AttendanceTheme.status.copyWith(color: color.readable(context)),
+      style: AttendanceTheme.statusPill.copyWith(
+        color: color.readable(context),
+      ),
     ),
   );
 }
@@ -1007,7 +1000,9 @@ class AttendanceHistoryView extends ConsumerWidget {
                     _statusText(context, data.statusFilter),
                   ),
             textAlign: TextAlign.center,
-            style: AttendanceTheme.rowCaption.copyWith(fontSize: 12),
+            style: AttendanceTheme.rowCaption.copyWith(
+              fontSize: AppFontSize.caption,
+            ),
           ),
         )
       else
@@ -1400,20 +1395,16 @@ class _HistoryDayRow extends StatelessWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.16),
+              color: statusColor.withValues(alpha: 0.14),
               borderRadius: AttendanceTheme.pillRadius,
             ),
             child: Text(
               statusLabel,
               style: AttendanceTheme.status.copyWith(
                 color: statusColor.readable(context),
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ),

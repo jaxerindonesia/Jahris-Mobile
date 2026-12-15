@@ -24,25 +24,46 @@ abstract final class DashboardTheme {
     fontWeight: FontWeight.w700,
     letterSpacing: -2,
   );
-  static const date = TextStyle(fontSize: 13, height: 1.3, color: muted);
-  static const shift = TextStyle(fontSize: 11, height: 1, color: ink);
+  static const date = TextStyle(
+    fontSize: AppFontSize.body,
+    height: 1.3,
+    color: muted,
+  );
+  static const shift = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1,
+    color: ink,
+  );
   static const checkIn = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w500,
     color: white,
   );
-  static const hint = TextStyle(fontSize: 12, color: muted);
-  static const locationLabel = TextStyle(fontSize: 12, color: location);
+  static const hint = TextStyle(fontSize: AppFontSize.caption, color: muted);
+  static const locationLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: location,
+  );
   static const value = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
-  static const metricLabel = TextStyle(fontSize: 11, color: muted);
-  static const greeting = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
-  static const company = TextStyle(fontSize: 9, height: 1.2, color: muted);
+  static const metricLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const greeting = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w600,
+  );
+  static const company = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.2,
+    color: muted,
+  );
   static const initials = TextStyle(
-    fontSize: 11,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w600,
     color: ink,
   );
@@ -59,12 +80,12 @@ abstract final class DashboardTheme {
   static const servicesIconFill = Color(0x1FFFFFFF);
   static const servicesRadius = BorderRadius.all(Radius.circular(14));
   static const servicesLabel = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     height: 1.2,
     fontWeight: FontWeight.w400,
   );
   static const servicesTitle = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w700,
   );
 }

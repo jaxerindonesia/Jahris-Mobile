@@ -34,37 +34,50 @@ abstract final class HelpTheme {
   static const tileRadius = BorderRadius.all(Radius.circular(18));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const heading = TextStyle(
-    fontSize: 22,
+    fontSize: AppFontSize.large,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const search = TextStyle(fontSize: 14, color: white);
+  static const search = TextStyle(fontSize: AppFontSize.body, color: white);
   static const categoryLabel = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     color: Color(0xFFD5DCF0),
   );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const question = TextStyle(fontSize: 14, color: Color(0xFFD5DCF0));
+  static const question = TextStyle(
+    fontSize: AppFontSize.body,
+    color: Color(0xFFD5DCF0),
+  );
   static const questionOpen = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const answer = TextStyle(fontSize: 13, height: 1.5, color: muted);
+  static const answer = TextStyle(
+    fontSize: AppFontSize.body,
+    height: 1.5,
+    color: muted,
+  );
   static const contactTitle = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const contactCaption = TextStyle(fontSize: 12, color: muted);
-  static const button = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+  static const contactCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const button = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w700,
+  );
 }

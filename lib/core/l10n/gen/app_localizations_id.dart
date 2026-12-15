@@ -346,7 +346,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get loginPassword => 'Password*';
 
   @override
-  String get loginForgot => 'Lupa kata sandi?';
+  String get loginForgot => 'Lupa password?';
 
   @override
   String get loginConsent =>

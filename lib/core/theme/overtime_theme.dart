@@ -69,35 +69,53 @@ abstract final class OvertimeTheme {
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const summaryLabel = TextStyle(fontSize: 12, color: Color(0xFFC9D6FF));
+  static const summaryLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: Color(0xFFC9D6FF),
+  );
   static const summaryValue = TextStyle(
-    fontSize: 28,
+    fontSize: AppFontSize.display,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: white,
   );
   static const payValue = TextStyle(
-    fontSize: 18,
+    fontSize: AppFontSize.heading,
     height: 1.3,
     fontWeight: FontWeight.w800,
     color: pay,
   );
-  static const stats = TextStyle(fontSize: 11, color: statsText);
-  static const tab = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
+  static const stats = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: statsText,
+  );
+  static const tab = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w500,
+  );
   static const tileTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const tileTime = TextStyle(fontSize: 12, color: Color(0xFFD5DCF0));
-  static const tileNote = TextStyle(fontSize: 12, color: muted);
-  static const status = TextStyle(fontSize: 10, fontWeight: FontWeight.w600);
+  static const tileTime = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: Color(0xFFD5DCF0),
+  );
+  static const tileNote = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const status = TextStyle(
+    fontSize: AppFontSize.micro,
+    fontWeight: FontWeight.w600,
+  );
   static const button = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );

@@ -10,6 +10,7 @@ class GlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.onTap,
     this.backgroundColor,
+    this.radius = AppRadius.card,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color? backgroundColor;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -31,18 +33,18 @@ class GlassCard extends StatelessWidget {
             : AppColors.lightSurface.withValues(alpha: 0.82));
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.card),
+      borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Material(
           color: background,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(radius),
             side: BorderSide(color: border),
           ),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(radius),
             child: Padding(padding: padding, child: child),
           ),
         ),

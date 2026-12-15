@@ -13,6 +13,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/reimburse_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
@@ -600,24 +601,17 @@ class ReimburseDetailView extends ConsumerWidget {
     bool approve,
   ) async {
     var note = '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(approve ? 'Setujui reimburse?' : 'Tolak reimburse?'),
+    final ok = await showAppDialog<bool>(
+      context,
+      AppDialog(
+        title: approve ? 'Setujui Reimburse?' : 'Tolak Reimburse?',
+        icon: approve ? Icons.check_rounded : Icons.close_rounded,
+        tone: approve ? AppDialogTone.success : AppDialogTone.danger,
+        confirmLabel: approve ? 'Setujui' : 'Tolak',
         content: TextField(
           onChanged: (value) => note = value,
           decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(approve ? 'Setujui' : 'Tolak'),
-          ),
-        ],
       ),
     );
     if (ok == true) {
@@ -768,7 +762,7 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
         hintText: hint,
         hintStyle: ReimburseTheme.fieldHint.copyWith(
           color: palette.muted,
-          fontSize: 14,
+          fontSize: AppFontSize.body,
         ),
       ),
       onChanged: onChanged,
@@ -1038,7 +1032,7 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                             color: _amount > 0
                                 ? ReimburseTheme.primary
                                 : palette.muted,
-                            fontSize: 22,
+                            fontSize: AppFontSize.large,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1172,7 +1166,7 @@ class _ReimburseFormState extends ConsumerState<_ReimburseForm> {
                     hintText: 'Contoh: Taksi ke kantor klien PT ABC',
                     hintStyle: ReimburseTheme.fieldHint.copyWith(
                       color: palette.muted,
-                      fontSize: 14,
+                      fontSize: AppFontSize.body,
                     ),
                   ),
                   onChanged: (value) => setState(() => _description = value),
@@ -1413,7 +1407,7 @@ class _CategoryTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: ReimburseTheme.chip.copyWith(
-                fontSize: 12,
+                fontSize: AppFontSize.caption,
                 color: selected ? palette.text : palette.muted,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -1457,7 +1451,7 @@ class _QuickChip extends StatelessWidget {
       child: Text(
         label,
         style: ReimburseTheme.chip.copyWith(
-          fontSize: 12,
+          fontSize: AppFontSize.caption,
           color: selected ? ReimburseTheme.white : palette.text,
           fontWeight: FontWeight.w600,
         ),
@@ -1479,7 +1473,7 @@ class _FieldLabel extends StatelessWidget {
       text.toUpperCase(),
       style: ReimburseTheme.fieldLabel.copyWith(
         color: palette.muted,
-        fontSize: 11,
+        fontSize: AppFontSize.caption,
         letterSpacing: 0.8,
         fontWeight: FontWeight.w700,
       ),

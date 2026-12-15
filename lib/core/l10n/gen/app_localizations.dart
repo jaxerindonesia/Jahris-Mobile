@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginForgot.
   ///
   /// In id, this message translates to:
-  /// **'Lupa kata sandi?'**
+  /// **'Lupa password?'**
   String get loginForgot;
 
   /// No description provided for @loginConsent.

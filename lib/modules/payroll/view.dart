@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/payroll_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
@@ -259,10 +260,12 @@ class _PayrollContent extends ConsumerWidget {
     var name = current?.name ?? '';
     var type = current?.type ?? 'Pendapatan';
     var amount = current?.amount.toString() ?? '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(current == null ? 'Tambah Komponen' : 'Ubah Komponen'),
+    final ok = await showAppDialog<bool>(
+      context,
+      AppDialog(
+        title: current == null ? 'Tambah Komponen' : 'Ubah Komponen',
+        icon: Icons.receipt_long_outlined,
+        confirmLabel: 'Simpan',
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -292,16 +295,6 @@ class _PayrollContent extends ConsumerWidget {
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Simpan'),
-          ),
-        ],
       ),
     );
     if (ok == true &&
@@ -418,7 +411,7 @@ class _LatestSlipCard extends StatelessWidget {
                 'GAJI BERSIH TERBARU',
                 style: TextStyle(
                   color: AppColors.onPrimary,
-                  fontSize: 11,
+                  fontSize: AppFontSize.caption,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
                 ),

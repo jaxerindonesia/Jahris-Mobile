@@ -29,6 +29,8 @@ abstract final class AppColors {
   static const lightText = Color(0xFF0B1642);
   static const lightMuted = Color(0xFF687291);
   static const lightBorder = Color(0xFFDCE3FA);
+  static const darkDialog = Color(0xFF1A2550);
+  static const darkBorder = Color(0xFF34406C);
   static const transparent = Colors.transparent;
 }
 
@@ -63,6 +65,7 @@ abstract final class AppSizes {
   static const progress = 8.0;
   static const navHeight = 60.0;
   static const navItemWidth = 72.0;
+  static const navMaxWidth = 480.0;
   static const navOuterHeight = 70.0;
   static const navCenterButton = 58.0;
   static const navIndicator = 3.0;
@@ -88,4 +91,29 @@ extension AccentContrast on Color {
   Color softFill(BuildContext context, {double darkAlpha = 0.2}) => withValues(
     alpha: Theme.of(context).brightness == Brightness.dark ? darkAlpha : 0.14,
   );
+}
+
+/// Skala ukuran font baku. Semua teks memakai salah satu ukuran ini
+/// supaya konsisten di setiap halaman.
+abstract final class AppFontSize {
+  /// Label mini: badge, nama hari, keterangan kecil.
+  static const micro = 10.0;
+
+  /// Keterangan / caption / teks sekunder.
+  static const caption = 12.0;
+
+  /// Teks isi utama, tombol, input.
+  static const body = 14.0;
+
+  /// Judul item / kartu.
+  static const title = 16.0;
+
+  /// Judul halaman / header.
+  static const heading = 18.0;
+
+  /// Angka atau judul besar.
+  static const large = 22.0;
+
+  /// Angka hero (total, saldo, jam).
+  static const display = 28.0;
 }

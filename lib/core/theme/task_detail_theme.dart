@@ -28,29 +28,39 @@ abstract final class TaskDetailTheme {
   static const iconRadius = BorderRadius.all(Radius.circular(10));
   static const checkRadius = BorderRadius.all(Radius.circular(6));
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
-  static const header = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+  static const header = TextStyle(
+    fontSize: AppFontSize.title,
+    fontWeight: FontWeight.w600,
+  );
   static const title = TextStyle(
-    fontSize: 21,
+    fontSize: AppFontSize.large,
     height: 1.25,
     fontWeight: FontWeight.w700,
   );
   static const chip = TextStyle(
-    fontSize: 10,
+    fontSize: AppFontSize.micro,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
-  static const label = TextStyle(fontSize: 13, height: 1.3, color: muted);
+  static const label = TextStyle(
+    fontSize: AppFontSize.body,
+    height: 1.3,
+    color: muted,
+  );
   static const value = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     height: 1.3,
     fontWeight: FontWeight.w500,
   );
   static const section = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     height: 1.3,
     fontWeight: FontWeight.w600,
   );
-  static const description = TextStyle(fontSize: 13, height: 1.5);
-  static const subtask = TextStyle(fontSize: 13, height: 1.35);
-  static const button = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+  static const description = TextStyle(fontSize: AppFontSize.body, height: 1.5);
+  static const subtask = TextStyle(fontSize: AppFontSize.body, height: 1.35);
+  static const button = TextStyle(
+    fontSize: AppFontSize.title,
+    fontWeight: FontWeight.w600,
+  );
 }

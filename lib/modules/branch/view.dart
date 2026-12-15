@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/shift_theme.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
@@ -806,24 +807,15 @@ class _BranchCard extends ConsumerWidget {
   );
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus cabang?'),
-        content: Text('Cabang ${item.name} akan dihapus.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final ok = await showAppConfirmDialog(
+      context,
+      title: 'Hapus Cabang?',
+      message: 'Cabang ${item.name} akan dihapus.',
+      icon: Icons.delete_outline_rounded,
+      tone: AppDialogTone.danger,
+      confirmLabel: 'Ya, Hapus',
     );
-    if (ok == true) await ref.read(branchProvider.notifier).delete(item.id);
+    if (ok) await ref.read(branchProvider.notifier).delete(item.id);
   }
 }
 

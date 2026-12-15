@@ -42,13 +42,12 @@ class FloatingBottomNav extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.sm,
       ),
-      // Lebar mengikuti jumlah item supaya jarak antar-ikon tetap rapat
-      // (mis. 4 item tidak merenggang memenuhi layar).
+      // Bar memenuhi lebar layar (dikurangi margin) supaya label tidak sesak.
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: _icons.length * AppSizes.navItemWidth,
+            maxWidth: AppSizes.navMaxWidth,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -174,7 +173,7 @@ class _NavigationItem extends StatelessWidget {
                         maxLines: 1,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: foreground,
-                          fontSize: 10,
+                          fontSize: AppFontSize.micro,
                           height: 1.1,
                           letterSpacing: 0.1,
                           fontWeight: FontWeight.w500,

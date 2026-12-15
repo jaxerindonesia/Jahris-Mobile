@@ -10,9 +10,12 @@ abstract final class LoginTheme {
   static const splashLight = [Color(0xFFF5F8FF), Color(0xFFE6ECF8)];
   static const splashDuration = Duration(milliseconds: 2200);
   static const splashLogoSize = Size(84, 78);
-  static const poweredBy = TextStyle(fontSize: 8, fontWeight: FontWeight.w500);
+  static const poweredBy = TextStyle(
+    fontSize: AppFontSize.micro,
+    fontWeight: FontWeight.w500,
+  );
   static const jaxerWordmark = TextStyle(
-    fontSize: 20,
+    fontSize: AppFontSize.large,
     fontWeight: FontWeight.w900,
     letterSpacing: 2.4,
     height: 1,
@@ -45,27 +48,46 @@ abstract final class LoginTheme {
     borderRadius: fieldRadius,
     borderSide: BorderSide(color: Color(0x99FFFFFF), width: 1.5),
   );
-  static const heading = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
-  static const description = TextStyle(fontSize: 12, height: 1.35);
-  static const support = TextStyle(fontSize: 11, fontWeight: FontWeight.w400);
+  static const heading = TextStyle(
+    fontSize: AppFontSize.large,
+    fontWeight: FontWeight.w600,
+  );
+  static const description = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.35,
+  );
+  static const support = TextStyle(
+    fontSize: AppFontSize.caption,
+    fontWeight: FontWeight.w400,
+  );
   static const supportPadding = EdgeInsets.symmetric(
     horizontal: 12,
     vertical: 12,
   );
   static const supportShape = StadiumBorder();
-  static const label = TextStyle(color: white, fontSize: 11);
-  static const input = TextStyle(color: white, fontSize: 14);
+  static const label = TextStyle(color: white, fontSize: AppFontSize.caption);
+  static const input = TextStyle(color: white, fontSize: AppFontSize.body);
   static const forgot = TextStyle(
     color: muted,
-    fontSize: 9,
+    fontSize: AppFontSize.micro,
     fontStyle: FontStyle.italic,
     decoration: TextDecoration.underline,
   );
-  static const consent = TextStyle(color: white, fontSize: 9.5, height: 1.3);
+  static const consent = TextStyle(
+    color: white,
+    fontSize: AppFontSize.micro,
+    height: 1.3,
+  );
   static const link = TextStyle(
     color: green,
     decoration: TextDecoration.underline,
   );
-  static const button = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
-  static const copyright = TextStyle(color: footer, fontSize: 7.5);
+  static const button = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w600,
+  );
+  static const copyright = TextStyle(
+    color: footer,
+    fontSize: AppFontSize.caption,
+  );
 }

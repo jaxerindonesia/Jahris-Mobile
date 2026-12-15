@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/task_theme.dart';
 import '../../core/theme/task_detail_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
@@ -638,7 +639,7 @@ class _TaskSearchDelegate extends SearchDelegate<void> {
       appBarTheme: theme.appBarTheme.copyWith(
         centerTitle: true,
         titleTextStyle: theme.textTheme.bodyLarge?.copyWith(
-          fontSize: 15,
+          fontSize: AppFontSize.title,
           fontWeight: FontWeight.w500,
           letterSpacing: 0,
           color: theme.brightness == Brightness.dark
@@ -811,9 +812,9 @@ class _NewTaskSheetState extends ConsumerState<_NewTaskSheet> {
   }
 
   Future<void> _addLink() async {
-    final link = await showDialog<TaskAttachment>(
-      context: context,
-      builder: (_) => const _AddLinkDialog(),
+    final link = await showAppDialog<TaskAttachment>(
+      context,
+      const _AddLinkDialog(),
     );
     if (link == null || !mounted) return;
     setState(() => _attachments.add(link));
@@ -1211,8 +1212,9 @@ class _AddLinkDialogState extends State<_AddLinkDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.l10n.taskAddLink),
+  Widget build(BuildContext context) => AppDialog(
+    title: context.l10n.taskAddLink,
+    icon: Icons.link_rounded,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1231,11 +1233,12 @@ class _AddLinkDialogState extends State<_AddLinkDialog> {
       ],
     ),
     actions: [
-      TextButton(
+      AppDialogButton.secondary(
+        label: context.l10n.taskCancel,
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.l10n.taskCancel),
       ),
-      FilledButton(
+      AppDialogButton.primary(
+        label: context.l10n.taskAddAction,
         onPressed: _valid
             ? () => Navigator.of(context).pop(
                 TaskAttachment(
@@ -1245,7 +1248,6 @@ class _AddLinkDialogState extends State<_AddLinkDialog> {
                 ),
               )
             : null,
-        child: Text(context.l10n.taskAddAction),
       ),
     ],
   );
@@ -1485,7 +1487,7 @@ class _SheetPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TaskTheme.chipText.copyWith(
                   color: textColor,
-                  fontSize: 13,
+                  fontSize: AppFontSize.body,
                 ),
               ),
             ),

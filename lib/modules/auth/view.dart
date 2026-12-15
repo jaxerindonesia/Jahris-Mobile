@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_version.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/app_colors.dart';
@@ -344,6 +345,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(height: AppSpacing.md),
                                 Text.rich(
                                   TextSpan(
                                     text: context.l10n.loginConsent,
@@ -407,8 +409,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                   ),
                                 ),
                                 const SizedBox(height: AppSpacing.md),
-                                const Text(
-                                  '©2026 Jahris mobile-v1.0.0 · Jaxer Grup Indonesia',
+                                Text(
+                                  '©${DateTime.now().year} Jahris mobile'
+                                  '${ref.watch(appVersionProvider).whenOrNull(data: (v) => '-${v.short}') ?? ''}'
+                                  ' · Jaxer Grup Indonesia',
                                   textAlign: TextAlign.center,
                                   style: LoginTheme.copyright,
                                 ),

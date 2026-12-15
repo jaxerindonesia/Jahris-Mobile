@@ -36,20 +36,20 @@ abstract final class ProfileTheme {
   static const strengthMedium = Color(0xFFF7B733);
   static const strengthStrong = Color(0xFF34D399);
   static const passwordTitle = TextStyle(
-    fontSize: 18,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w800,
   );
   static const passwordSubtitle = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     height: 1.4,
     color: muted,
   );
   static const fieldLabel = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w600,
   );
-  static const fieldText = TextStyle(fontSize: 14);
-  static const ruleText = TextStyle(fontSize: 12);
+  static const fieldText = TextStyle(fontSize: AppFontSize.body);
+  static const ruleText = TextStyle(fontSize: AppFontSize.caption);
   static const badgeShadow = Color(0x40000000);
   static const sheetRadius = BorderRadius.vertical(top: Radius.circular(24));
   static const optionRadius = BorderRadius.all(Radius.circular(16));
@@ -71,16 +71,19 @@ abstract final class ProfileTheme {
     colors: [Color(0xFF2B4AA8), Color(0xFF1B2F73)],
   );
   static const sheetTitle = TextStyle(
-    fontSize: 18,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w800,
   );
   static const optionTitle = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
   );
-  static const optionSub = TextStyle(fontSize: 12, color: muted);
+  static const optionSub = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
   static const badgeText = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w800,
     letterSpacing: 0.5,
   );
@@ -89,34 +92,57 @@ abstract final class ProfileTheme {
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
   static const pagePadding = EdgeInsets.fromLTRB(12, 12, 12, 0);
   static const heading = TextStyle(
-    fontSize: 22,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w700,
   );
   static const initials = TextStyle(
-    fontSize: 25,
+    fontSize: AppFontSize.display,
     fontWeight: FontWeight.w600,
     color: ink,
   );
   static const name = TextStyle(
-    fontSize: 18,
+    fontSize: AppFontSize.heading,
     height: 1.3,
     fontWeight: FontWeight.w700,
   );
-  static const role = TextStyle(fontSize: 11, height: 1.3, color: muted);
-  static const nik = TextStyle(fontSize: 10, height: 1.2, color: chipText);
+  static const role = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.3,
+    color: muted,
+  );
+  static const nik = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.2,
+    color: chipText,
+  );
   static const stat = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
-  static const statLabel = TextStyle(fontSize: 10, height: 1.3, color: muted);
-  static const section = TextStyle(fontSize: 9, height: 1.3, color: muted);
+  static const statLabel = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.3,
+    color: muted,
+  );
+  static const section = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.3,
+    color: muted,
+  );
   static const menu = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     height: 1.3,
     fontWeight: FontWeight.w400,
   );
-  static const metadata = TextStyle(fontSize: 11, height: 1.3, color: muted);
-  static const logout = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
+  static const metadata = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.3,
+    color: muted,
+  );
+  static const logout = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w500,
+  );
 }

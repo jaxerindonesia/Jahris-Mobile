@@ -27,34 +27,46 @@ abstract final class HolidayTheme {
   static const dateRadius = BorderRadius.all(Radius.circular(10));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const month = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const weekday = TextStyle(fontSize: 11, color: muted);
-  static const day = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
-  static const legend = TextStyle(fontSize: 11, color: muted);
+  static const weekday = TextStyle(fontSize: AppFontSize.caption, color: muted);
+  static const day = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w500,
+  );
+  static const legend = TextStyle(fontSize: AppFontSize.caption, color: muted);
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const dateNumber = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     height: 1.1,
     fontWeight: FontWeight.w800,
   );
-  static const dateMonth = TextStyle(fontSize: 9, fontWeight: FontWeight.w500);
+  static const dateMonth = TextStyle(
+    fontSize: AppFontSize.micro,
+    fontWeight: FontWeight.w500,
+  );
   static const rowTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const rowCaption = TextStyle(fontSize: 12, color: muted);
-  static const badge = TextStyle(fontSize: 10, fontWeight: FontWeight.w700);
+  static const rowCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const badge = TextStyle(
+    fontSize: AppFontSize.micro,
+    fontWeight: FontWeight.w700,
+  );
 }

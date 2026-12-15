@@ -58,46 +58,64 @@ abstract final class LeaveTheme {
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const balanceLabel = TextStyle(fontSize: 13, color: balanceCaption);
+  static const balanceLabel = TextStyle(
+    fontSize: AppFontSize.body,
+    color: balanceCaption,
+  );
   static const balanceValue = TextStyle(
-    fontSize: 30,
+    fontSize: AppFontSize.display,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const balanceMeta = TextStyle(fontSize: 12, color: balanceCaption);
+  static const balanceMeta = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: balanceCaption,
+  );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const linkText = TextStyle(fontSize: 12, color: link);
-  static const typeLabel = TextStyle(fontSize: 11, color: Color(0xFFD5DCF0));
+  static const linkText = TextStyle(fontSize: AppFontSize.caption, color: link);
+  static const typeLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: Color(0xFFD5DCF0),
+  );
   static const rowTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const rowCaption = TextStyle(fontSize: 12, color: muted);
-  static const status = TextStyle(fontSize: 11, fontWeight: FontWeight.w600);
-  static const formLabel = TextStyle(fontSize: 12, color: muted);
+  static const rowCaption = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
+  static const status = TextStyle(
+    fontSize: AppFontSize.caption,
+    fontWeight: FontWeight.w600,
+  );
+  static const formLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
   static const formValue = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w500,
     color: white,
   );
-  static const infoText = TextStyle(fontSize: 12, color: link);
+  static const infoText = TextStyle(fontSize: AppFontSize.caption, color: link);
   static const infoFill = Color(0xFF1C3474);
   static const uploadFill = Color(0xFF243A7A);
   static const approverFill = Color(0xFFFFCE63);
   static const approverText = Color(0xFF3A2A00);
   static const fieldRadius = BorderRadius.all(Radius.circular(16));
   static const button = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );

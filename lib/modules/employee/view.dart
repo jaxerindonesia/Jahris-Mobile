@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/app_dialog.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/list_states.dart';
@@ -451,9 +452,9 @@ class EmployeeDetailView extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     OutlinedButton.icon(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => _ResetPasswordDialog(employeeId: id),
+                      onPressed: () => showAppDialog<void>(
+                        context,
+                        _ResetPasswordDialog(employeeId: id),
                       ),
                       icon: const Icon(Icons.password_rounded),
                       label: const Text('Reset Password'),
@@ -495,50 +496,32 @@ class EmployeeDetailView extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus karyawan?'),
-        content: const Text('Data karyawan akan dihapus dari tenant.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final ok = await showAppConfirmDialog(
+      context,
+      title: 'Hapus Karyawan?',
+      message: 'Data karyawan akan dihapus dari tenant.',
+      icon: Icons.person_remove_outlined,
+      tone: AppDialogTone.danger,
+      confirmLabel: 'Ya, Hapus',
     );
-    if (ok == true) {
+    if (ok) {
       await ref.read(employeeProvider.notifier).delete(id);
       if (context.mounted) context.pop();
     }
   }
 
   Future<void> _confirmFaceDelete(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus data wajah?'),
-        content: const Text(
-          'Karyawan tidak dapat melakukan absensi sampai wajah didaftarkan kembali.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hapus data wajah'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Hapus Data Wajah?',
+      message:
+          'Karyawan tidak dapat melakukan absensi sampai wajah '
+          'didaftarkan kembali.',
+      icon: Icons.face_retouching_off_rounded,
+      tone: AppDialogTone.danger,
+      confirmLabel: 'Ya, Hapus',
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await ref.read(faceProvider.notifier).deleteEnrollment(id);
       ref.invalidate(faceStatusProvider(id));
     }
@@ -1119,48 +1102,55 @@ Future<void> _showCreatedAccount(
   context: context,
   barrierDismissible: false,
   builder: (dialogContext) => SecureScreen(
-    child: AlertDialog(
-      title: const Text('Akun Karyawan Dibuat'),
+    child: AppDialog(
+      title: 'Akun Karyawan Dibuat',
+      message: 'Password hanya ditampilkan sekali.',
+      icon: Icons.check_circle_outline_rounded,
+      tone: AppDialogTone.success,
       content: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Password hanya ditampilkan sekali.'),
-          const SizedBox(height: AppSpacing.md),
           SelectableText('Email: $email'),
           const SizedBox(height: AppSpacing.sm),
           SelectableText('Password: $password'),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: 'Email: $email\nPassword: $password'),
+                  );
+                  if (dialogContext.mounted) {
+                    showAppSnackBar(
+                      dialogContext,
+                      'Akun berhasil disalin.',
+                      type: AppSnackType.success,
+                    );
+                  }
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('Salin'),
+              ),
+              TextButton.icon(
+                onPressed: () => SharePlus.instance.share(
+                  ShareParams(
+                    text: 'Akun JAHRIS\nEmail: $email\nPassword: $password',
+                  ),
+                ),
+                icon: const Icon(Icons.share_rounded),
+                label: const Text('Bagikan'),
+              ),
+            ],
+          ),
         ],
       ),
       actions: [
-        TextButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(
-              ClipboardData(text: 'Email: $email\nPassword: $password'),
-            );
-            if (dialogContext.mounted) {
-              showAppSnackBar(
-                dialogContext,
-                'Akun berhasil disalin.',
-                type: AppSnackType.success,
-              );
-            }
-          },
-          icon: const Icon(Icons.copy_rounded),
-          label: const Text('Salin'),
-        ),
-        TextButton.icon(
-          onPressed: () => SharePlus.instance.share(
-            ShareParams(
-              text: 'Akun JAHRIS\nEmail: $email\nPassword: $password',
-            ),
-          ),
-          icon: const Icon(Icons.share_rounded),
-          label: const Text('Bagikan'),
-        ),
-        FilledButton(
+        AppDialogButton.primary(
+          label: 'Selesai',
+          tone: AppDialogTone.success,
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Selesai'),
         ),
       ],
     ),
@@ -1196,52 +1186,49 @@ class _ResetPasswordDialogState extends ConsumerState<_ResetPasswordDialog> {
 
   @override
   Widget build(BuildContext context) => SecureScreen(
-    child: AlertDialog(
-      title: const Text('Reset Password'),
+    child: AppDialog(
+      title: 'Reset Password',
+      icon: Icons.lock_reset_rounded,
       content: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ResetPasswordField(
-                controller: _password,
-                label: 'Password baru',
-                obscure: _obscurePassword,
-                onToggle: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
-                validator: Validators.employeePassword,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _ResetPasswordField(
-                controller: _confirmation,
-                label: 'Konfirmasi password baru',
-                obscure: _obscureConfirmation,
-                onToggle: () => setState(
-                  () => _obscureConfirmation = !_obscureConfirmation,
-                ),
-                validator: (value) =>
-                    Validators.passwordConfirmation(value, _password.text),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: _mustChangePassword,
-                onChanged: (value) =>
-                    setState(() => _mustChangePassword = value),
-                title: const Text('Wajib ganti password saat login'),
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ResetPasswordField(
+              controller: _password,
+              label: 'Password baru',
+              obscure: _obscurePassword,
+              onToggle: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              validator: Validators.employeePassword,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _ResetPasswordField(
+              controller: _confirmation,
+              label: 'Konfirmasi password baru',
+              obscure: _obscureConfirmation,
+              onToggle: () =>
+                  setState(() => _obscureConfirmation = !_obscureConfirmation),
+              validator: (value) =>
+                  Validators.passwordConfirmation(value, _password.text),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              value: _mustChangePassword,
+              onChanged: (value) => setState(() => _mustChangePassword = value),
+              title: const Text('Wajib ganti password saat login'),
+            ),
+          ],
         ),
       ),
       actions: [
-        TextButton(
+        AppDialogButton.secondary(
+          label: 'Batal',
           onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: const Text('Batal'),
         ),
-        FilledButton(
+        AppDialogButton.primary(
+          label: _isSaving ? 'Menyimpan...' : 'Reset',
           onPressed: _isSaving ? null : _submit,
-          child: Text(_isSaving ? 'Menyimpan...' : 'Reset Password'),
         ),
       ],
     ),

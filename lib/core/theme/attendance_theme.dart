@@ -32,92 +32,121 @@ abstract final class AttendanceTheme {
   static const badgeRadius = BorderRadius.all(Radius.circular(9));
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
   static const heading = TextStyle(
-    fontSize: 22,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w700,
   );
-  static const subtitle = TextStyle(fontSize: 11, height: 1.3, color: muted);
-  static const month = TextStyle(fontSize: 11, fontWeight: FontWeight.w500);
+  static const subtitle = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: 1.3,
+    color: muted,
+  );
+  static const month = TextStyle(
+    fontSize: AppFontSize.caption,
+    fontWeight: FontWeight.w500,
+  );
   static const date = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     height: 1.3,
     fontWeight: FontWeight.w600,
   );
-  static const caption = TextStyle(fontSize: 10, height: 1.3, color: muted);
+  static const caption = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.3,
+    color: muted,
+  );
   static const time = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
   static const section = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     height: 1.3,
     fontWeight: FontWeight.w600,
   );
   static const count = TextStyle(
-    fontSize: 23,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
   static const history = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     height: 1.3,
     fontWeight: FontWeight.w600,
   );
-  static const detail = TextStyle(fontSize: 10, height: 1.3, color: muted);
+  static const detail = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.3,
+    color: muted,
+  );
+  /// Badge status (On Time / Late / Permit), sama dengan TaskTheme.priority.
+  static const statusPill = TextStyle(
+    fontSize: AppFontSize.micro,
+    height: 1.2,
+  );
   static const status = TextStyle(
-    fontSize: 9,
+    fontSize: AppFontSize.micro,
     height: 1.2,
     fontWeight: FontWeight.w500,
   );
   // Riwayat Absen
   static const historyTitle = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const historyMonth = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );
-  static const calendarWeekday = TextStyle(fontSize: 10, color: muted);
+  static const calendarWeekday = TextStyle(
+    fontSize: AppFontSize.micro,
+    color: muted,
+  );
   static const calendarDay = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w600,
   );
-  static const legend = TextStyle(fontSize: 10, color: muted);
+  static const legend = TextStyle(fontSize: AppFontSize.micro, color: muted);
   static const statValue = TextStyle(
-    fontSize: 17,
+    fontSize: AppFontSize.heading,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const statLabel = TextStyle(fontSize: 10, color: muted);
+  static const statLabel = TextStyle(fontSize: AppFontSize.micro, color: muted);
   static const sectionTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const dayBadgeNumber = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     height: 1.1,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const dayBadgeName = TextStyle(fontSize: 9, color: muted);
+  static const dayBadgeName = TextStyle(
+    fontSize: AppFontSize.micro,
+    color: muted,
+  );
   static const rowTitle = TextStyle(
-    fontSize: 13,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
     color: white,
   );
-  static const rowCaption = TextStyle(fontSize: 10, color: muted);
+  static const rowCaption = TextStyle(
+    fontSize: AppFontSize.micro,
+    color: muted,
+  );
   static const calendarCellSize = 28.0;
   static const iconButtonFill = Color(0xFF26315B);
   static const panelFill = Color(0x9926315B);
   static const panelRadius = BorderRadius.all(Radius.circular(16));
   static const rowRadius12 = BorderRadius.all(Radius.circular(12));
   static const day = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );

@@ -527,7 +527,7 @@ class _QuickService extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 13,
+                fontSize: AppFontSize.body,
                 fontWeight: FontWeight.w400,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.darkText
@@ -661,7 +661,7 @@ class _HolidayBanner extends StatelessWidget {
                 Text(
                   context.l10n.dashboardNextHoliday('Hari Natal'),
                   style: textTheme.titleSmall?.copyWith(
-                    fontSize: 16,
+                    fontSize: AppFontSize.title,
                     fontWeight: FontWeight.w600,
                     color: isDark ? AppColors.darkText : AppColors.lightText,
                   ),
@@ -670,7 +670,7 @@ class _HolidayBanner extends StatelessWidget {
                 Text(
                   'Jumat, 25 Desember 2026 · 53 hari lagi',
                   style: textTheme.bodySmall?.copyWith(
-                    fontSize: 13,
+                    fontSize: AppFontSize.body,
                     fontWeight: FontWeight.w400,
                     color: isDark ? AppColors.darkMuted : AppColors.lightMuted,
                   ),
@@ -694,8 +694,10 @@ class _SubmissionHeader extends StatelessWidget {
     children: [
       Text(
         context.l10n.dashboardMyRequests,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontSize: AppFontSize.heading,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       if (count > 0) ...[
         SizedBox(width: AppSpacing.sm),
@@ -732,9 +734,10 @@ class _SubmissionTile extends StatelessWidget {
     final approved = item.status.toLowerCase().contains('setuju');
     return GlassCard(
       onTap: onTap,
-      padding: EdgeInsets.symmetric(
+      radius: AppRadius.medium + 2,
+      padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.lg,
+        vertical: AppSpacing.compact,
       ),
       child: Row(
         children: [
@@ -753,8 +756,10 @@ class _SubmissionTile extends StatelessWidget {
                   item.type,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontSize: AppFontSize.title,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (item.detail case final detail?)
                   Text(
@@ -774,7 +779,7 @@ class _SubmissionTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.compact,
-              vertical: AppSpacing.sm,
+              vertical: AppSpacing.xs + 2,
             ),
             decoration: BoxDecoration(
               color: (approved ? AppColors.success : AppColors.warning)
@@ -947,14 +952,14 @@ class _ServicesSheetState extends State<_ServicesSheet> {
           TextField(
             onChanged: (value) => setState(() => _query = value),
             style: textTheme.bodyMedium!.copyWith(
-              fontSize: 14,
+              fontSize: AppFontSize.body,
               color: textColor,
             ),
             decoration: InputDecoration(
               isDense: true,
               hintText: context.l10n.servicesSearch,
               hintStyle: textTheme.bodyMedium!.copyWith(
-                fontSize: 14,
+                fontSize: AppFontSize.body,
                 color: mutedColor,
               ),
               prefixIcon: Icon(

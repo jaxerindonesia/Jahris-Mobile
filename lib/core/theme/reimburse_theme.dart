@@ -40,61 +40,70 @@ abstract final class ReimburseTheme {
   static const fieldRadius = BorderRadius.all(Radius.circular(16));
 
   static const sheetTitle = TextStyle(
-    fontSize: 20,
+    fontSize: AppFontSize.large,
     fontWeight: FontWeight.w800,
   );
-  static const sheetSubtitle = TextStyle(fontSize: 12.5);
+  static const sheetSubtitle = TextStyle(fontSize: AppFontSize.caption);
   static const fieldLabel = TextStyle(
-    fontSize: 12,
+    fontSize: AppFontSize.caption,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.2,
   );
   static const amountInput = TextStyle(
-    fontSize: 28,
+    fontSize: AppFontSize.display,
     height: 1.2,
     fontWeight: FontWeight.w800,
   );
   static const fieldValue = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w600,
   );
-  static const fieldHint = TextStyle(fontSize: 12);
+  static const fieldHint = TextStyle(fontSize: AppFontSize.caption);
 
   static const cardRadius = BorderRadius.all(Radius.circular(18));
   static const iconRadius = BorderRadius.all(Radius.circular(10));
   static const pillRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   static const title = TextStyle(
-    fontSize: 16,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const summaryLabel = TextStyle(fontSize: 12, color: muted);
+  static const summaryLabel = TextStyle(
+    fontSize: AppFontSize.caption,
+    color: muted,
+  );
   static const summaryValue = TextStyle(
-    fontSize: 20,
+    fontSize: AppFontSize.large,
     height: 1.2,
     fontWeight: FontWeight.w800,
   );
-  static const chip = TextStyle(fontSize: 13, fontWeight: FontWeight.w500);
+  static const chip = TextStyle(
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w500,
+  );
   static const section = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
   static const rowTitle = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w700,
     color: white,
   );
-  static const rowDate = TextStyle(fontSize: 11, color: muted);
+  static const rowDate = TextStyle(fontSize: AppFontSize.caption, color: muted);
   static const amount = TextStyle(
-    fontSize: 14,
+    fontSize: AppFontSize.body,
     fontWeight: FontWeight.w800,
     color: white,
   );
-  static const status = TextStyle(fontSize: 10, fontWeight: FontWeight.w600);
+  static const status = TextStyle(
+    fontSize: AppFontSize.micro,
+    fontWeight: FontWeight.w600,
+  );
   static const button = TextStyle(
-    fontSize: 15,
+    fontSize: AppFontSize.title,
     fontWeight: FontWeight.w700,
     color: white,
   );
