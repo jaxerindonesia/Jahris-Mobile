@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -109,23 +111,46 @@ class PayrollController extends AsyncNotifier<PayrollState> {
     );
     try {
       final bytes = await ref.read(payrollServiceProvider).downloadSlip(id);
-      final directory = await getTemporaryDirectory();
+      if (kIsWeb) {
+        // Browser tidak punya sistem file: unduh lewat browser.
+        await FilePicker.saveFile(
+          fileName: 'slip_gaji_$id.pdf',
+          bytes: bytes,
+          mimeType: 'application/pdf',
+        );
+        state = AsyncData(
+          current.copyWith(
+            isDownloading: false,
+            message: 'Slip gaji berhasil diunduh.',
+          ),
+        );
+        return;
+      }
+      final directory =
+          await getDownloadsDirectory() ??
+          await getApplicationDocumentsDirectory();
       final file = File(
         '${directory.path}${Platform.pathSeparator}slip_gaji_$id.pdf',
       );
       await file.writeAsBytes(bytes, flush: true);
+      var message = 'Slip gaji berhasil diunduh.';
       if (share) {
         await SharePlus.instance.share(
           ShareParams(files: [XFile(file.path)], text: 'Slip Gaji JAHRIS'),
         );
       } else {
-        await OpenFilex.open(file.path);
+        final result = await OpenFilex.open(file.path, type: 'application/pdf');
+        if (result.type == ResultType.noAppToOpen) {
+          // Tidak ada penampil PDF: tawarkan simpan/bagikan lewat share sheet.
+          await SharePlus.instance.share(
+            ShareParams(files: [XFile(file.path)], text: 'Slip Gaji JAHRIS'),
+          );
+        } else if (result.type != ResultType.done) {
+          message = 'Slip tersimpan, tetapi gagal dibuka.';
+        }
       }
       state = AsyncData(
-        current.copyWith(
-          isDownloading: false,
-          message: 'Slip gaji berhasil diunduh.',
-        ),
+        current.copyWith(isDownloading: false, message: message),
       );
     } catch (_) {
       state = AsyncData(

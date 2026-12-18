@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 final secureStorageProvider = Provider<SecureStorage>((ref) {
@@ -17,6 +21,28 @@ class SecureStorage {
   static const _cookieSessionKey = 'cookie_session_active';
   static const _faceConsentPrefix = 'face_consent_';
   static const _languageKey = 'app_language';
+
+  static const _lastActiveKey = 'last_active_at';
+
+  /// `true` bila ini pembukaan pertama setelah install (atau install ulang).
+  /// Penanda disimpan sebagai file di folder aplikasi, yang ikut terhapus saat
+  /// aplikasi di-uninstall; berbeda dengan Keychain iOS yang tetap tersisa.
+  Future<bool> consumeFirstLaunch() async {
+    if (kIsWeb) return false;
+    final dir = await getApplicationSupportDirectory();
+    final marker = File('${dir.path}${Platform.pathSeparator}.installed');
+    if (await marker.exists()) return false;
+    await marker.create(recursive: true);
+    return true;
+  }
+
+  Future<DateTime?> readLastActive() async {
+    final value = await _storage.read(key: _lastActiveKey);
+    return value == null ? null : DateTime.tryParse(value);
+  }
+
+  Future<void> writeLastActive(DateTime time) =>
+      _storage.write(key: _lastActiveKey, value: time.toIso8601String());
 
   Future<String?> readLanguage() => _storage.read(key: _languageKey);
   Future<void> writeLanguage(String code) =>
@@ -82,6 +108,7 @@ class SecureStorage {
       _storage.delete(key: _rememberMeKey),
       _storage.delete(key: _sessionCookieKey),
       _storage.delete(key: _cookieSessionKey),
+      _storage.delete(key: _lastActiveKey),
     ]);
   }
 }

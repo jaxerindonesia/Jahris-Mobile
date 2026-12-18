@@ -9,6 +9,8 @@
         android:label="JAHRIS"
         android:name="${applicationName}"
         android:usesCleartextTraffic="false"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher">
         <!-- Wajib untuk firebase_messaging v17 (register()/onRegistered). -->
         <meta-data

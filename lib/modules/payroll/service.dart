@@ -1,7 +1,9 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_response.dart';
@@ -66,12 +68,7 @@ class ApiPayrollService implements PayrollService {
   @override
   Future<Uint8List> downloadSlip(String id) async {
     final slip = await slipDetail(id);
-    // API web membangun PDF di browser dan belum menyediakan endpoint PDF.
-    return Uint8List.fromList(
-      utf8.encode(
-        '%PDF-1.4\n% JAHRIS ${slip.employeeName} ${slip.period} ${slip.net}\n%%EOF',
-      ),
-    );
+    return buildSlipPdf(slip);
   }
 
   @override
@@ -240,10 +237,7 @@ class MockPayrollService implements PayrollService {
   @override
   Future<Uint8List> downloadSlip(String id) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    // TODO-BACKEND: mock menghasilkan dokumen PDF minimal; API menyediakan PDF resmi.
-    return Uint8List.fromList(
-      utf8.encode('%PDF-1.4\n% JAHRIS mock slip $id\n%%EOF'),
-    );
+    return buildSlipPdf(await slipDetail(id));
   }
 
   @override
@@ -277,4 +271,104 @@ class MockPayrollService implements PayrollService {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     _components.removeWhere((item) => item.id == id);
   }
+}
+
+/// Membangun PDF slip gaji dari data slip (dipakai API dan mock).
+Future<Uint8List> buildSlipPdf(PayrollSlip slip) async {
+  final rupiah = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
+  final period = DateFormat('MMMM yyyy', 'id_ID').format(slip.periodMonth);
+  final paidAt = DateFormat('d MMMM yyyy', 'id_ID').format(slip.paidAt);
+  final earnings = slip.earnings.isEmpty
+      ? [PayrollLine(name: 'Pendapatan bruto', amount: slip.gross)]
+      : slip.earnings;
+  final deductions = slip.deductionLines.isEmpty
+      ? [
+          PayrollLine(
+            name: 'Total potongan',
+            amount: slip.deductions,
+            isDeduction: true,
+          ),
+        ]
+      : slip.deductionLines;
+  const primary = PdfColor.fromInt(0xFF1E5EFF);
+  const muted = PdfColor.fromInt(0xFF64748B);
+
+  pw.Widget row(String label, String value, {bool bold = false}) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 4),
+    child: pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      children: [
+        pw.Text(
+          label,
+          style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null),
+        ),
+        pw.Text(
+          value,
+          style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null),
+        ),
+      ],
+    ),
+  );
+
+  pw.Widget section(String title, List<PayrollLine> lines, int total) =>
+      pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          pw.Text(
+            title,
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: primary),
+          ),
+          pw.Divider(color: muted, thickness: 0.5),
+          for (final line in lines) row(line.name, rupiah.format(line.amount)),
+          pw.Divider(color: muted, thickness: 0.5),
+          row('Total $title', rupiah.format(total), bold: true),
+        ],
+      );
+
+  final doc = pw.Document(title: 'Slip Gaji $period', author: 'JAHRIS');
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(40),
+      build: (context) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          pw.Text(
+            'SLIP GAJI',
+            style: pw.TextStyle(
+              fontSize: 22,
+              fontWeight: pw.FontWeight.bold,
+              color: primary,
+            ),
+          ),
+          pw.Text('JAHRIS', style: const pw.TextStyle(color: muted)),
+          pw.SizedBox(height: 20),
+          row('Karyawan', slip.employeeName),
+          row('Periode', period),
+          row('Tanggal bayar', paidAt),
+          row('Status', slip.status),
+          pw.SizedBox(height: 20),
+          section('Pendapatan', earnings, slip.gross),
+          pw.SizedBox(height: 16),
+          section('Potongan', deductions, slip.deductions),
+          pw.SizedBox(height: 20),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(12),
+            color: const PdfColor.fromInt(0xFFEFF4FF),
+            child: row('Gaji Bersih', rupiah.format(slip.net), bold: true),
+          ),
+          pw.Spacer(),
+          pw.Text(
+            'Dokumen ini dibuat otomatis oleh aplikasi JAHRIS.',
+            style: const pw.TextStyle(fontSize: 9, color: muted),
+          ),
+        ],
+      ),
+    ),
+  );
+  return doc.save();
 }

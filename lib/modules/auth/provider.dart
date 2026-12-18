@@ -89,7 +89,44 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Sesi otomatis berakhir bila aplikasi tidak dibuka selama ini.
+  static const idleTimeout = Duration(minutes: 30);
+
+  /// Catat waktu terakhir aplikasi aktif (dipanggil saat app ke background).
+  Future<void> markActive() async {
+    if (state.status != AuthStatus.authenticated) return;
+    await ref.read(secureStorageProvider).writeLastActive(DateTime.now());
+  }
+
+  /// Dipanggil saat app kembali ke depan: logout bila sudah lewat batas.
+  Future<void> checkIdle() async {
+    if (state.status != AuthStatus.authenticated) return;
+    final last = await ref.read(secureStorageProvider).readLastActive();
+    if (last != null && DateTime.now().difference(last) > idleTimeout) {
+      await logout();
+      state = const AuthState.unauthenticated(
+        errorMessage:
+            'Sesi berakhir karena tidak aktif. Silakan masuk kembali.',
+      );
+    }
+  }
+
   Future<AuthState> _restore(SecureStorage storage) async {
+    // Install baru/ulang: buang sesi lama yang mungkin tersisa
+    // (Keychain iOS atau backup Android).
+    if (await storage.consumeFirstLaunch()) {
+      await storage.clearSession();
+      return const AuthState.unauthenticated();
+    }
+    final lastActive = await storage.readLastActive();
+    if (lastActive != null &&
+        DateTime.now().difference(lastActive) > idleTimeout) {
+      await storage.clearSession();
+      return const AuthState.unauthenticated(
+        errorMessage:
+            'Sesi berakhir karena tidak aktif. Silakan masuk kembali.',
+      );
+    }
     final rememberMe = await storage.readRememberMe();
     final hasCookieSession = await storage.hasCookieSession();
     if (!rememberMe || !hasCookieSession) {
@@ -127,6 +164,7 @@ class AuthController extends Notifier<AuthState> {
       await ref
           .read(secureStorageProvider)
           .saveCookieSession(rememberMe: form.rememberMe);
+      await ref.read(secureStorageProvider).writeLastActive(DateTime.now());
       state = AuthState.authenticated(
         session.user,
         requiresFaceEnrollment: await _requiresEnrollment(session.user),

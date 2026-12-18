@@ -18,18 +18,37 @@ class JahrisApp extends ConsumerStatefulWidget {
   ConsumerState<JahrisApp> createState() => _JahrisAppState();
 }
 
-class _JahrisAppState extends ConsumerState<JahrisApp> {
+class _JahrisAppState extends ConsumerState<JahrisApp>
+    with WidgetsBindingObserver {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Sesi yang dipulihkan saat app dibuka juga perlu mendaftarkan push.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(authProvider).status == AuthStatus.authenticated) {
         ref.read(pushProvider.notifier).attach();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final auth = ref.read(authProvider.notifier);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      auth.markActive();
+    } else if (state == AppLifecycleState.resumed) {
+      auth.checkIdle().catchError((Object _) {});
+    }
   }
 
   @override
