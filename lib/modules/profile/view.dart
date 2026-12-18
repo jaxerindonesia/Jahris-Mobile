@@ -34,7 +34,11 @@ class ProfileView extends ConsumerWidget {
           message: context.l10n.profileLoadError,
           onRetry: () => ref.invalidate(profileProvider),
         ),
-        data: (data) => _ProfileContent(data: data),
+        // Semua teks di halaman Profil ditebalkan.
+        data: (data) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(boldText: true),
+          child: _ProfileContent(data: data),
+        ),
       ),
     );
   }

@@ -199,6 +199,10 @@ class FaceFlowState {
   final FaceVerifyResult? result;
   final String? errorMessage;
 
+  /// Semua gerakan selesai dan foto sedang dikirim untuk diverifikasi.
+  bool get isVerifying =>
+      isProcessing && autoCapturePose == FaceAutoCapturePose.mengirim;
+
   bool get isReadyToCapture =>
       isCameraReady &&
       !isProcessing &&

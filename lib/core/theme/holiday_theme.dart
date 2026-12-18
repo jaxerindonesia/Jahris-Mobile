@@ -28,7 +28,7 @@ abstract final class HolidayTheme {
 
   static const title = TextStyle(
     fontSize: AppFontSize.title,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: white,
   );
   static const month = TextStyle(

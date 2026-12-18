@@ -28,7 +28,7 @@ abstract final class TaskTheme {
   static const heading = TextStyle(
     fontSize: AppFontSize.large,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
   );
   static const date = TextStyle(fontSize: AppFontSize.caption, color: muted);
   static const progressCaption = TextStyle(

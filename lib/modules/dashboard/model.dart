@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 class DashboardStat {
   const DashboardStat({
     required this.key,
@@ -63,8 +65,33 @@ class RecentSubmission {
           ) ??
           DateTime.now(),
       department: json['department'] as String?,
-      detail: json['detail'] as String?,
+      detail: json['detail'] as String? ?? _dateDetail(json),
     );
+  }
+
+  /// Tanggal pengajuan, mis. "3–5 Nov 2026"; bila tanpa rentang pakai
+  /// tanggal dibuat, mis. "18 Des 2026".
+  static String? _dateDetail(Map<String, dynamic> json) {
+    DateTime? read(String key) =>
+        DateTime.tryParse(json[key]?.toString() ?? '')?.toLocal();
+    final start = read('startDate') ?? read('date') ?? read('createdAt');
+    if (start == null) return null;
+    final end = read('endDate');
+    final full = DateFormat('d MMM yyyy', 'id_ID');
+    if (end == null ||
+        (start.year == end.year &&
+            start.month == end.month &&
+            start.day == end.day)) {
+      return full.format(start);
+    }
+    if (start.year == end.year && start.month == end.month) {
+      return '${start.day}–${full.format(end)}';
+    }
+    if (start.year == end.year) {
+      return '${DateFormat('d MMM', 'id_ID').format(start)} – '
+          '${full.format(end)}';
+    }
+    return '${full.format(start)} – ${full.format(end)}';
   }
 
   Map<String, dynamic> toJson() => {

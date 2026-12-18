@@ -37,7 +37,7 @@ abstract final class AppColors {
 abstract final class AppRadius {
   static const small = 4.0;
   static const medium = 12.0;
-  static const card = 20.0;
+  static const card = 24.0;
   static const nav = 28.0;
   static const logo = 18.0;
   static const pill = 999.0;

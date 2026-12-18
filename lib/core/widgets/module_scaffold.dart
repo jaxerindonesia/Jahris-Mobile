@@ -100,8 +100,11 @@ class ModuleScaffold extends ConsumerWidget {
           enabled: Theme.of(context).brightness == Brightness.dark,
           child: SafeArea(
             bottom: false,
+            // Header diturunkan sedikit dari status bar di semua halaman.
             child: Padding(
-              padding: contentPadding,
+              padding: contentPadding.add(
+                const EdgeInsets.only(top: AppSpacing.md),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -136,7 +139,8 @@ class ModuleScaffold extends ConsumerWidget {
                             child: Text(
                               title,
                               textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
                           const SizedBox(width: AppSizes.touchTarget),
@@ -145,7 +149,8 @@ class ModuleScaffold extends ConsumerWidget {
                     else
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     if (subtitle case final value?) ...[
                       const SizedBox(height: AppSpacing.xs),

@@ -15,6 +15,16 @@ abstract final class DashboardTheme {
   static const muted = Color(0xFF8E9CB8);
   static const halo = Color(0xFF1E7A58);
   static const glow = Color(0x8800E07A);
+
+  // Tombol absen: check-in hijau, check-out merah, selesai abu-abu.
+  static const red = Color(0xFFE5484D);
+  static const redLight = Color(0xFFFF6B6E);
+  static const redHalo = Color(0xFF7A1E26);
+  static const redGlow = Color(0x88E5484D);
+  static const grey = Color(0xFF8A94A6);
+  static const greyLight = Color(0xFFA9B1C1);
+  static const greyHalo = Color(0xFF3A4152);
+  static const greyGlow = Color(0x448A94A6);
   static const white = AppColors.onPrimary;
   static const ink = Color(0xFF0B1435);
   static const divider = Color(0xFF2C3A62);
@@ -35,8 +45,8 @@ abstract final class DashboardTheme {
     color: ink,
   );
   static const checkIn = TextStyle(
-    fontSize: AppFontSize.heading,
-    fontWeight: FontWeight.w500,
+    fontSize: AppFontSize.body,
+    fontWeight: FontWeight.w700,
     color: white,
   );
   static const hint = TextStyle(fontSize: AppFontSize.caption, color: muted);
@@ -80,7 +90,7 @@ abstract final class DashboardTheme {
   static const servicesIconFill = Color(0x1FFFFFFF);
   static const servicesRadius = BorderRadius.all(Radius.circular(14));
   static const servicesLabel = TextStyle(
-    fontSize: AppFontSize.caption,
+    fontSize: AppFontSize.micro + 1,
     height: 1.2,
     fontWeight: FontWeight.w400,
   );

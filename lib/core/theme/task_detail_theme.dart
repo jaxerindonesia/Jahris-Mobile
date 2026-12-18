@@ -35,7 +35,7 @@ abstract final class TaskDetailTheme {
   static const title = TextStyle(
     fontSize: AppFontSize.large,
     height: 1.25,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
   );
   static const chip = TextStyle(
     fontSize: AppFontSize.micro,

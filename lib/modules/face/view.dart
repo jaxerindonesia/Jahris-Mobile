@@ -123,131 +123,97 @@ class FaceCameraView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(faceProvider);
     final controller = ref.read(faceProvider.notifier).cameraController;
+    // Gagal scan/layanan: tampilkan toast seperti halaman lain, bukan teks
+    // di bawah. Halaman hasil (result) sudah punya pesannya sendiri.
+    ref.listen(faceProvider, (previous, next) {
+      // Verifikasi berhasil: langsung kembali ke Home; Home yang
+      // mengirim absensi dan menampilkan toast "berhasil".
+      final result = next.result;
+      if (args.mode == FaceFlowMode.verify &&
+          result != null &&
+          result.matched &&
+          previous?.result == null) {
+        context.pop(result);
+        return;
+      }
+      final message = next.errorMessage;
+      if (message == null ||
+          message == previous?.errorMessage ||
+          next.result != null) {
+        return;
+      }
+      showAppSnackBar(context, message, type: AppSnackType.error);
+    });
     return _FaceCameraLifecycle(
       args: args,
       child: _FaceScaffold(
         title: args.mode == FaceFlowMode.enroll
             ? 'Daftarkan Wajah'
             : 'Verifikasi Wajah',
-        child: state.result != null
+        // Hasil berhasil (verify) tidak ditampilkan: halaman langsung
+        // ditutup oleh ref.listen di atas.
+        child:
+            state.result != null &&
+                !(args.mode == FaceFlowMode.verify && state.result!.matched)
             ? _FaceResult(args: args, state: state)
-            : ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                children: [
-                  // Batasi tinggi agar petunjuk di bawah kamera tetap terlihat.
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                // Satu layar tanpa scroll: kamera mengisi sisa ruang,
+                // instruksi & status ringkas di bawahnya.
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: _CameraFrame(
+                          state: state,
+                          controller: controller,
+                        ),
                       ),
-                      child: _CameraFrame(state: state, controller: controller),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    state.instruction,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (args.mode == FaceFlowMode.verify) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Tidak perlu menekan tombol. Cukup tengok sedikit, foto terambil otomatis.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ] else if (state.step != FaceLivenessStep.siap) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Gerakkan kepala perlahan dan tetap di dalam bingkai. Liveness hanya dilakukan satu kali.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  _QualityIndicators(state: state),
-                  if (args.mode == FaceFlowMode.enroll ||
-                      args.mode == FaceFlowMode.verify) ...[
                     const SizedBox(height: AppSpacing.md),
-                    LinearProgressIndicator(
-                      value: args.mode == FaceFlowMode.verify
-                          ? (state.capturedCount - 1).clamp(0, 2) / 2
-                          : state.capturedCount / state.requiredCaptures,
-                      minHeight: AppSizes.progress,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      args.mode == FaceFlowMode.verify
-                          // Frame lurus pertama diambil diam-diam, jadi yang
-                          // terlihat pengguna hanya 2 langkah: kanan & kiri.
-                          ? '${(state.capturedCount - 1).clamp(0, 2)} dari 2 langkah selesai'
-                          : '${state.capturedCount} dari ${state.requiredCaptures} frame terambil otomatis',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                  if (state.errorMessage case final message?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.danger),
-                    ),
-                    if (message.contains('Izin kamera'))
+                    _InstructionCard(args: args, state: state),
+                    const SizedBox(height: AppSpacing.sm),
+                    _QualityIndicators(state: state),
+                    // Pesan gagal tampil sebagai toast (lihat ref.listen);
+                    // tombol pengaturan tetap ada bila izin kamera ditolak.
+                    if (state.errorMessage?.contains('Izin kamera') ?? false)
                       TextButton(
                         onPressed: openAppSettings,
                         child: const Text('Buka Pengaturan'),
                       ),
-                  ],
-                  if (Env.useMock && args.mode == FaceFlowMode.verify) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _MockResultSelector(selected: state.mockVerifyMode),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  if (args.mode == FaceFlowMode.enroll)
-                    PrimaryButton(
-                      label: 'Ambil Foto',
-                      icon: Icons.camera_alt_rounded,
-                      isLoading: state.isProcessing,
-                      onPressed: !state.isCameraReady || state.isProcessing
-                          ? null
-                          : () {
-                              if (state.isReadyToCapture) {
-                                ref
-                                    .read(faceProvider.notifier)
-                                    .captureAndSubmit();
-                                return;
-                              }
-                              showAppSnackBar(context, _captureGuidance(state));
-                            },
-                    )
-                  else
-                    GlassCard(
-                      child: Row(
-                        children: [
-                          if (state.isProcessing)
-                            const SizedBox.square(
-                              dimension: AppSizes.icon,
-                              child: CircularProgressIndicator(
-                                strokeWidth: AppSizes.progress / 4,
-                              ),
-                            )
-                          else
-                            const Icon(
-                              Icons.motion_photos_auto_rounded,
-                              color: AppColors.primary,
-                            ),
-                          const SizedBox(width: AppSpacing.sm),
-                          const Expanded(
-                            child: Text(
-                              'Pengambilan otomatis aktif. Ikuti arah gerakan di atas.',
-                            ),
-                          ),
-                        ],
+                    if (Env.useMock && args.mode == FaceFlowMode.verify) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      _MockResultSelector(selected: state.mockVerifyMode),
+                    ],
+                    if (args.mode == FaceFlowMode.enroll) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      PrimaryButton(
+                        label: 'Ambil Foto',
+                        icon: Icons.camera_alt_rounded,
+                        isLoading: state.isProcessing,
+                        onPressed: !state.isCameraReady || state.isProcessing
+                            ? null
+                            : () {
+                                if (state.isReadyToCapture) {
+                                  ref
+                                      .read(faceProvider.notifier)
+                                      .captureAndSubmit();
+                                  return;
+                                }
+                                showAppSnackBar(
+                                  context,
+                                  _captureGuidance(state),
+                                );
+                              },
                       ),
-                    ),
-                ],
+                    ],
+                  ],
+                ),
               ),
       ),
     );
@@ -354,9 +320,104 @@ class _CameraFrame extends StatelessWidget {
                   ),
                 ),
               ),
+              // Setelah tengok kanan & kiri selesai, tampilkan status
+              // verifikasi di tengah kamera agar user tahu prosesnya.
+              if (state.isVerifying)
+                ColoredBox(
+                  color: AppColors.darkBackground.withValues(alpha: 0.72),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Memverifikasi wajah...',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: AppColors.onPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu instruksi di bawah kamera: ikon arah + teks + progres langkah.
+class _InstructionCard extends StatelessWidget {
+  const _InstructionCard({required this.args, required this.state});
+
+  final FaceFlowArgs args;
+  final FaceFlowState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final isVerify = args.mode == FaceFlowMode.verify;
+    final icon = !isVerify
+        ? Icons.face_retouching_natural_rounded
+        : switch (state.autoCapturePose) {
+            FaceAutoCapturePose.tengahPertama ||
+            FaceAutoCapturePose.tengokKanan => Icons.arrow_forward_rounded,
+            FaceAutoCapturePose.tengokKiri => Icons.arrow_back_rounded,
+            FaceAutoCapturePose.mengirim => Icons.verified_user_rounded,
+          };
+    final done = isVerify
+        ? (state.capturedCount - 1).clamp(0, 2)
+        : state.capturedCount;
+    final total = isVerify ? 2 : state.requiredCaptures;
+    final textTheme = Theme.of(context).textTheme;
+    return GlassCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: AppSizes.avatar,
+                height: AppSizes.avatar,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppColors.primary),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      state.isVerifying
+                          ? 'Mohon tunggu sebentar'
+                          : state.instruction,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      isVerify
+                          ? 'Langkah $done dari $total selesai'
+                          : '$done dari $total foto terambil',
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LinearProgressIndicator(
+            value: total == 0 ? 0 : done / total,
+            minHeight: AppSizes.progress,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+        ],
       ),
     );
   }
@@ -536,7 +597,6 @@ class _FaceScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
     body: DecoratedBox(
       decoration: BoxDecoration(
         gradient: Theme.of(context).brightness == Brightness.dark
@@ -551,9 +611,69 @@ class _FaceScaffold extends StatelessWidget {
                 colors: [AppColors.lightBackground, AppColors.lightGradientEnd],
               ),
       ),
-      child: SafeArea(child: child),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                0,
+              ),
+              child: _FaceHeader(title: title),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
     ),
   );
+}
+
+/// Header seragam dengan halaman lain: tombol kembali bulat + judul tengah.
+class _FaceHeader extends StatelessWidget {
+  const _FaceHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Tooltip(
+          message: 'Kembali',
+          child: Material(
+            color: scheme.surface,
+            shape: CircleBorder(side: BorderSide(color: scheme.outlineVariant)),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).maybePop(),
+              child: SizedBox.square(
+                dimension: AppSizes.avatarSmall,
+                child: Icon(
+                  Icons.chevron_left_rounded,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox.square(dimension: AppSizes.avatarSmall),
+      ],
+    );
+  }
 }
 
 class _FaceGuidePainter extends CustomPainter {

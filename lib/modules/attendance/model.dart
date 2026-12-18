@@ -288,6 +288,17 @@ class AttendanceState {
     return AttendanceAction.checkOut;
   }
 
+  /// Jeda minimal antara check-in dan check-out.
+  static const minWorkBeforeCheckOut = Duration(minutes: 30);
+
+  /// Sisa waktu sebelum check-out diizinkan; null bila sudah boleh.
+  Duration? checkOutLockRemaining(DateTime at) {
+    final start = checkIn;
+    if (start == null || nextAction != AttendanceAction.checkOut) return null;
+    final remaining = start.add(minWorkBeforeCheckOut).difference(at);
+    return remaining > Duration.zero ? remaining : null;
+  }
+
   /// Istirahat hanya bisa dimulai sekali per hari, setelah check in.
   bool get canStartBreak => config.breakEnabled && isWorking && breakIn == null;
 

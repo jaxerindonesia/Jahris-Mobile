@@ -34,7 +34,7 @@ abstract final class AttendanceTheme {
   static const heading = TextStyle(
     fontSize: AppFontSize.large,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
   );
   static const subtitle = TextStyle(
     fontSize: AppFontSize.caption,

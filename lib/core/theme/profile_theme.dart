@@ -94,7 +94,7 @@ abstract final class ProfileTheme {
   static const heading = TextStyle(
     fontSize: AppFontSize.large,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
   );
   static const initials = TextStyle(
     fontSize: AppFontSize.display,

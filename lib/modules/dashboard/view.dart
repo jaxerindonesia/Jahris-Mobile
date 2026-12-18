@@ -196,8 +196,32 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
     final action = attendance?.nextAction ?? AttendanceAction.checkIn;
     final done = attendance != null && attendance.nextAction == null;
     final busy = attendance?.isChecking ?? false;
+    // Check-out baru bisa 30 menit setelah check-in.
+    final lockRemaining = attendance?.checkOutLockRemaining(_now);
+    final locked = lockRemaining != null;
     final config = attendance?.config;
     final branchName = config?.branchName ?? '';
+    // Warna tombol: check-out merah, selesai abu-abu, lainnya hijau.
+    final (btnMain, btnLight, btnHalo, btnGlow) = done || locked
+        ? (
+            DashboardTheme.grey,
+            DashboardTheme.greyLight,
+            DashboardTheme.greyHalo,
+            DashboardTheme.greyGlow,
+          )
+        : action == AttendanceAction.checkOut
+        ? (
+            DashboardTheme.red,
+            DashboardTheme.redLight,
+            DashboardTheme.redHalo,
+            DashboardTheme.redGlow,
+          )
+        : (
+            DashboardTheme.green,
+            DashboardTheme.greenLight,
+            DashboardTheme.halo,
+            DashboardTheme.glow,
+          );
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
         width: constraints.maxWidth,
@@ -265,8 +289,8 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
                                 gradient: RadialGradient(
                                   colors: [
                                     dark
-                                        ? DashboardTheme.glow
-                                        : DashboardTheme.glow.withValues(
+                                        ? btnGlow
+                                        : btnGlow.withValues(
                                             alpha: 0.12,
                                           ),
                                     AppColors.transparent,
@@ -278,11 +302,11 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
                         ),
                         Material(
                           color: dark
-                              ? DashboardTheme.halo
-                              : DashboardTheme.green.withValues(alpha: 0.18),
+                              ? btnHalo
+                              : btnMain.withValues(alpha: 0.18),
                           borderRadius: DashboardTheme.frameRadius,
                           child: InkWell(
-                            onTap: done || busy || attendance == null
+                            onTap: done || busy || locked || attendance == null
                                 ? null
                                 : () => _run(action),
                             borderRadius: DashboardTheme.frameRadius,
@@ -291,14 +315,11 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
                               child: Ink(
                                 width: 132,
                                 height: 132,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
-                                    colors: [
-                                      DashboardTheme.greenLight,
-                                      DashboardTheme.green,
-                                    ],
+                                    colors: [btnLight, btnMain],
                                   ),
                                   borderRadius: DashboardTheme.buttonRadius,
                                 ),
@@ -325,6 +346,13 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (lockRemaining case final remaining?)
+                  Text(
+                    'Check-out bisa dilakukan dalam '
+                    '${remaining.inMinutes.toString().padLeft(2, '0')}:'
+                    '${(remaining.inSeconds % 60).toString().padLeft(2, '0')}',
+                    style: DashboardTheme.hint,
+                  ),
                 if (attendance != null && attendance.canStartBreak && !busy)
                   TextButton.icon(
                     onPressed: () => _run(AttendanceAction.breakIn),
@@ -337,7 +365,7 @@ class _AttendanceHeroState extends ConsumerState<_AttendanceHero> {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   )
-                else
+                else if (!locked)
                   Text(
                     done
                         ? context.l10n.dashboardAttendanceDoneHint
@@ -458,7 +486,7 @@ class _QuickServices extends StatelessWidget {
         : null,
     padding: const EdgeInsets.symmetric(
       horizontal: AppSpacing.sm,
-      vertical: AppSpacing.lg,
+      vertical: AppSpacing.compact,
     ),
     child: Row(
       children: [
@@ -527,7 +555,7 @@ class _QuickService extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: AppFontSize.body,
+                fontSize: AppFontSize.micro + 1,
                 fontWeight: FontWeight.w400,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.darkText
@@ -627,13 +655,13 @@ class _HolidayBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.lg,
+        vertical: AppSpacing.compact,
       ),
       decoration: BoxDecoration(
         color: isDark
             ? AppColors.highlightSurface
             : AppColors.primary.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadius.card - 4),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
           color: AppColors.primary.withValues(alpha: isDark ? 0.72 : 0.40),
         ),
@@ -641,8 +669,8 @@ class _HolidayBanner extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             decoration: const BoxDecoration(
               color: AppColors.primary,
               shape: BoxShape.circle,
@@ -650,7 +678,7 @@ class _HolidayBanner extends StatelessWidget {
             child: const Icon(
               Icons.edit_calendar_outlined,
               color: AppColors.onPrimary,
-              size: 20,
+              size: 18,
             ),
           ),
           const SizedBox(width: AppSpacing.compact),
@@ -661,7 +689,7 @@ class _HolidayBanner extends StatelessWidget {
                 Text(
                   context.l10n.dashboardNextHoliday('Hari Natal'),
                   style: textTheme.titleSmall?.copyWith(
-                    fontSize: AppFontSize.title,
+                    fontSize: AppFontSize.body,
                     fontWeight: FontWeight.w600,
                     color: isDark ? AppColors.darkText : AppColors.lightText,
                   ),
@@ -670,7 +698,7 @@ class _HolidayBanner extends StatelessWidget {
                 Text(
                   'Jumat, 25 Desember 2026 · 53 hari lagi',
                   style: textTheme.bodySmall?.copyWith(
-                    fontSize: AppFontSize.body,
+                    fontSize: AppFontSize.micro + 1,
                     fontWeight: FontWeight.w400,
                     color: isDark ? AppColors.darkMuted : AppColors.lightMuted,
                   ),
@@ -694,9 +722,10 @@ class _SubmissionHeader extends StatelessWidget {
     children: [
       Text(
         context.l10n.dashboardMyRequests,
+        // Disamakan dengan judul "Riwayat Terbaru" di Kehadiran.
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontSize: AppFontSize.heading,
-          fontWeight: FontWeight.w600,
+          fontSize: AppFontSize.body,
+          fontWeight: FontWeight.w700,
         ),
       ),
       if (count > 0) ...[
@@ -731,10 +760,10 @@ class _SubmissionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = _submissionIconFor(item.type);
-    final approved = item.status.toLowerCase().contains('setuju');
+    final statusColor = _statusColor(item.status);
     return GlassCard(
       onTap: onTap,
-      radius: AppRadius.medium + 2,
+      radius: AppRadius.card,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.compact,
@@ -757,41 +786,46 @@ class _SubmissionTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontSize: AppFontSize.title,
+                    // Ukuran sama dengan kartu "Libur berikutnya".
+                    fontSize: AppFontSize.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (item.detail case final detail?)
+                if (item.detail case final detail?) ...[
+                  const SizedBox(height: 2),
                   Text(
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: AppFontSize.micro + 1,
+                      fontWeight: FontWeight.w400,
                       color: Theme.of(context).brightness == Brightness.dark
                           ? AppColors.darkMuted
                           : AppColors.lightMuted,
                     ),
                   ),
+                ],
               ],
             ),
           ),
           SizedBox(width: AppSpacing.sm),
+          // Badge status disamakan dengan Riwayat Kehadiran (kecil, ringan).
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.compact,
-              vertical: AppSpacing.xs + 2,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: (approved ? AppColors.success : AppColors.warning)
-                  .softFill(context),
+              color: statusColor
+                  .withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
-              item.status,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: (approved ? AppColors.success : AppColors.warning)
+              _titleCase(item.status),
+              style: TextStyle(
+                fontSize: AppFontSize.micro,
+                height: 1.2,
+                fontWeight: FontWeight.w400,
+                color: statusColor
                     .readable(context),
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -800,6 +834,23 @@ class _SubmissionTile extends StatelessWidget {
     );
   }
 }
+
+/// Pending kuning, disetujui hijau, ditolak merah.
+Color _statusColor(String status) {
+  final s = status.toLowerCase();
+  if (s.contains('tolak') || s.contains('reject')) return AppColors.danger;
+  if (s.contains('setuju') || s.contains('approve')) {
+    return AppColors.success;
+  }
+  return AppColors.warning;
+}
+
+/// "PENDING" → "Pending", "DISETUJUI" → "Disetujui".
+String _titleCase(String value) => value
+    .toLowerCase()
+    .split(' ')
+    .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+    .join(' ');
 
 class _EmptySubmissions extends StatelessWidget {
   const _EmptySubmissions();

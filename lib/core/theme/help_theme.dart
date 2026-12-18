@@ -35,7 +35,7 @@ abstract final class HelpTheme {
 
   static const title = TextStyle(
     fontSize: AppFontSize.title,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: white,
   );
   static const heading = TextStyle(
