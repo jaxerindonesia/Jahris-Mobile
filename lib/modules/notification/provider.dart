@@ -286,7 +286,13 @@ class WorkReminderController extends Notifier<bool> {
 
   Future<void> _sync(AuthStatus status) async {
     if (!_scheduler.isSupported) return;
-    final launchRoute = await _scheduler.init();
+    final String? launchRoute;
+    try {
+      launchRoute = await _scheduler.init();
+    } on Object catch (error) {
+      debugPrint('Inisialisasi notifikasi lokal gagal: $error');
+      return;
+    }
     _tapSub ??= _scheduler.onTap.listen(
       (route) => ref.read(pushProvider.notifier).openRoute(route),
     );
@@ -301,9 +307,14 @@ class WorkReminderController extends Notifier<bool> {
       return;
     }
     try {
+      // Minta izin lebih dulu, terlepas dari berhasil/tidaknya ambil jadwal.
+      await _scheduler.requestPermissions();
+    } on Object catch (error) {
+      debugPrint('Permintaan izin notifikasi gagal: $error');
+    }
+    try {
       final config = await ref.read(attendanceServiceProvider).getConfig();
       _reminders = _buildReminders(config);
-      await _scheduler.requestPermissions();
       await _scheduler.replaceAll(_reminders);
       _armForegroundTimer();
       state = true;

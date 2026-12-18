@@ -213,6 +213,22 @@ List<PayrollLine> _lines(Map<String, dynamic> json) {
         .toList();
   }
   final basic = _int(json['basicSalary']);
+  // Backend JAHRIS: rincian ada di componentValues (EARNING / DEDUCTION).
+  final components = json['componentValues'];
+  if (components is List && components.isNotEmpty) {
+    final lines = <PayrollLine>[
+      if (basic > 0) PayrollLine(name: 'Gaji Pokok', amount: basic),
+      for (final item in components.whereType<Map<String, dynamic>>())
+        if (_int(item['amount']) > 0)
+          PayrollLine(
+            name: (item['nameSnapshot'] ?? '-').toString(),
+            amount: _int(item['amount']),
+            isDeduction: item['typeSnapshot'] == 'DEDUCTION',
+          ),
+    ];
+    // Lembur, potongan terlambat & tidak hadir sudah termasuk komponen.
+    return lines;
+  }
   final allowances = _int(json['allowances']);
   final overtime = _int(json['overtimePay'] ?? json['overtime']);
   final deductions = _int(json['deductions']);

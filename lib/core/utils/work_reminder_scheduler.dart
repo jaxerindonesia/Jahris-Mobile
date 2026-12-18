@@ -111,14 +111,20 @@ class WorkReminderScheduler {
         : null;
   }
 
+  bool _permissionsAsked = false;
+
+  /// Minta izin notifikasi + alarm tepat (sekali per sesi aplikasi).
   Future<void> requestPermissions() async {
-    if (!_ready) return;
+    if (!_ready || _permissionsAsked) return;
+    _permissionsAsked = true;
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
     await android?.requestNotificationsPermission();
-    await android?.requestExactAlarmsPermission();
+    if (await android?.canScheduleExactNotifications() == false) {
+      await android?.requestExactAlarmsPermission();
+    }
     await _plugin
         .resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin

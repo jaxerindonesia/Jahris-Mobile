@@ -83,7 +83,22 @@ class ApiAttendanceService implements AttendanceService {
   Future<AttendanceConfig> getConfig() async {
     try {
       final response = await _dio.get<dynamic>(ApiEndpoints.attendanceConfig);
-      return AttendanceConfig.fromJson(apiObject(response.data));
+      final body = response.data;
+      final data = {...apiObject(body)};
+      // Jadwal efektif hari ini (cabang/shift) menimpa jam kantor umum.
+      final effective = body is Map<String, dynamic>
+          ? body['effectiveWorkSchedule']
+          : null;
+      if (effective is Map<String, dynamic>) {
+        final start = effective['startTime'];
+        final end = effective['endTime'];
+        if (start is String && start.isNotEmpty) {
+          data['officeStartTime'] = start;
+        }
+        if (end is String && end.isNotEmpty) data['officeEndTime'] = end;
+        data['effectiveWorkSchedule'] = effective;
+      }
+      return AttendanceConfig.fromJson(data);
     } catch (_) {
       // Endpoint /attendance-config tidak dapat diakses, gunakan config default.
       // branchName dikosongkan agar nama cabang diambil dari data user/API, bukan hardcode.
