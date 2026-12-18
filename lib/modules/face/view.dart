@@ -315,7 +315,7 @@ class _CameraFrame extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (state.isCameraReady && controller != null)
-                CameraPreview(controller!)
+                _CoverPreview(controller: controller!)
               else
                 const Center(child: CircularProgressIndicator()),
               CustomPaint(
@@ -575,4 +575,28 @@ class _FaceGuidePainter extends CustomPainter {
   bool shouldRepaint(covariant _FaceGuidePainter oldDelegate) =>
       oldDelegate.overlayColor != overlayColor ||
       oldDelegate.guideColor != guideColor;
+}
+
+/// Preview kamera yang mengisi bingkai tanpa gepeng (seperti BoxFit.cover).
+class _CoverPreview extends StatelessWidget {
+  const _CoverPreview({required this.controller});
+
+  final CameraController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = controller.value.previewSize;
+    if (size == null) return CameraPreview(controller);
+    // previewSize dilaporkan dalam orientasi landscape; tukar untuk portrait.
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: size.height,
+          height: size.width,
+          child: CameraPreview(controller),
+        ),
+      ),
+    );
+  }
 }

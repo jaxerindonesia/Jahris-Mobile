@@ -75,8 +75,30 @@ class ApiAuthService implements AuthService {
       );
       return AuthUser.fromJson({...user, ..._data(detailResponse.data)});
     } on DioException {
-      return sessionUser;
+      // Karyawan mendapat 403 di /users/:id, tetapi boleh membaca daftar
+      // /users. Data cabang (branchId + branch.name) diambil dari sana.
+      final listed = await _findSelfInList(sessionUser);
+      return listed == null
+          ? sessionUser
+          : AuthUser.fromJson({...listed, ...user});
     }
+  }
+
+  Future<Map<String, dynamic>?> _findSelfInList(AuthUser sessionUser) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.users,
+        queryParameters: {'search': sessionUser.email, 'limit': 10},
+      );
+      final raw = response.data?['data'];
+      if (raw is! List) return null;
+      for (final item in raw.whereType<Map<String, dynamic>>()) {
+        if (item['id']?.toString() == sessionUser.id) return item;
+      }
+    } on DioException {
+      // Tidak ada izin membaca daftar user: tetap pakai data sesi.
+    }
+    return null;
   }
 
   @override
