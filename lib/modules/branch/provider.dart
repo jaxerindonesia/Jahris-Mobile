@@ -214,11 +214,22 @@ class ShiftScheduleController extends AsyncNotifier<ShiftScheduleState> {
         // Beberapa role hanya mendapat akses melalui endpoint daftar cabang.
       }
     }
+    BranchPage? page;
     if (branch == null) {
-      final page = await service.list(
-        limit: 100,
-        tenantId: user.tenantId.isEmpty ? null : user.tenantId,
-      );
+      try {
+        page = await service.list(
+          limit: 100,
+          tenantId: user.tenantId.isEmpty ? null : user.tenantId,
+        );
+      } on Object {
+        // Karyawan tidak boleh membaca /branches (403).
+        branch = await service.fromAttendanceConfig(
+          id: user.branchId,
+          name: user.branchName,
+        );
+      }
+    }
+    if (branch == null && page != null) {
       for (final item in page.items) {
         final sameId = user.branchId.isNotEmpty && item.id == user.branchId;
         final sameName =

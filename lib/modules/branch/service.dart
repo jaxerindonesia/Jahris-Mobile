@@ -12,6 +12,13 @@ abstract interface class BranchService {
     String? tenantId,
   });
   Future<Branch> detail(String id);
+
+  /// Untuk karyawan (tanpa akses /branches): jadwal kerja disusun dari
+  /// /attendance-config yang boleh dibaca semua role.
+  Future<Branch> fromAttendanceConfig({
+    required String id,
+    required String name,
+  });
   Future<Branch> save(Branch branch);
   Future<void> delete(String id);
 }
@@ -60,6 +67,37 @@ class ApiBranchService implements BranchService {
   }
 
   @override
+  Future<Branch> fromAttendanceConfig({
+    required String id,
+    required String name,
+  }) async {
+    final response = await _dio.get<dynamic>(ApiEndpoints.attendanceConfig);
+    final body = response.data;
+    final data = apiObject(body);
+    final effective = body is Map<String, dynamic>
+        ? body['effectiveWorkSchedule']
+        : null;
+    final start =
+        (effective is Map ? effective['startTime'] : null)?.toString() ??
+        data['officeStartTime']?.toString() ??
+        '09:00';
+    final end =
+        (effective is Map ? effective['endTime'] : null)?.toString() ??
+        data['officeEndTime']?.toString() ??
+        '17:00';
+    final workingDays = (data['workingDays'] as List<dynamic>? ?? const [])
+        .map((day) => day.toString().toUpperCase())
+        .toSet();
+    return branchFromWorkingDays(
+      id: id,
+      name: name,
+      start: start,
+      end: end,
+      workingDays: workingDays,
+    );
+  }
+
+  @override
   Future<Branch> save(Branch branch) async {
     final response = branch.id.isEmpty
         ? await _dio.post<Map<String, dynamic>>(
@@ -77,7 +115,64 @@ class ApiBranchService implements BranchService {
   Future<void> delete(String id) => _dio.delete<void>(ApiEndpoints.branch(id));
 }
 
+const _weekDays = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+];
+
+/// Cabang sintetis dengan jadwal mingguan dari hari kerja + jam kantor.
+Branch branchFromWorkingDays({
+  required String id,
+  required String name,
+  required String start,
+  required String end,
+  required Set<String> workingDays,
+}) {
+  return Branch(
+    id: id,
+    name: name.isEmpty ? '-' : name,
+    code: '-',
+    address: '-',
+    latitude: 0,
+    longitude: 0,
+    radiusMeters: 0,
+    officeStartTime: start,
+    officeEndTime: end,
+    workingSchedules: [
+      for (final day in _weekDays)
+        WorkingSchedule(
+          id: '$id-$day',
+          branchId: id,
+          dayOfWeek: day,
+          isWorkDay: workingDays.contains(day),
+          startTime: workingDays.contains(day) ? start : null,
+          endTime: workingDays.contains(day) ? end : null,
+        ),
+    ],
+  );
+}
+
 class MockBranchService implements BranchService {
+  @override
+  Future<Branch> fromAttendanceConfig({
+    required String id,
+    required String name,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    return branchFromWorkingDays(
+      id: id,
+      name: name,
+      start: '09:00',
+      end: '17:00',
+      workingDays: _weekDays.take(5).toSet(),
+    );
+  }
+
   MockBranchService();
   static const _workingSchedules = <WorkingSchedule>[
     WorkingSchedule(

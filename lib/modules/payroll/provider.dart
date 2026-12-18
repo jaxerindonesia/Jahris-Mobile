@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,11 +29,25 @@ class PayrollController extends AsyncNotifier<PayrollState> {
   static const _limit = 10;
   @override
   Future<PayrollState> build() async {
-    final results = await Future.wait([
-      ref.read(payrollServiceProvider).summary(),
-      ref.read(payrollServiceProvider).slips(limit: _limit),
-      ref.read(payrollServiceProvider).components(),
-    ]);
+    final service = ref.read(payrollServiceProvider);
+    final List<Object> results;
+    try {
+      results = await Future.wait<Object>([
+        service.summary(),
+        service.slips(limit: _limit),
+        // Komponen payroll hanya untuk admin; karyawan cukup daftar kosong.
+        service.components().catchError(
+          (Object _) => const <PayrollComponent>[],
+        ),
+      ]);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 403) {
+        throw StateError(
+          'Akun Anda belum memiliki akses slip gaji. Hubungi HR/admin.',
+        );
+      }
+      rethrow;
+    }
     final page = results[1] as PayrollPage;
     return PayrollState(
       summary: results[0] as PayrollSummary,

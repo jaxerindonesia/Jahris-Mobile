@@ -606,8 +606,10 @@ class _EmployeeSlipPageState extends ConsumerState<_EmployeeSlipPage> {
               Expanded(
                 child: value.when(
                   loading: () => const ListLoading(),
-                  error: (_, _) => ListError(
-                    message: 'Data slip gaji gagal dimuat.',
+                  error: (error, _) => ListError(
+                    message: error is StateError
+                        ? error.message
+                        : 'Data slip gaji gagal dimuat.',
                     onRetry: () => ref.invalidate(payrollProvider),
                   ),
                   data: _buildContent,

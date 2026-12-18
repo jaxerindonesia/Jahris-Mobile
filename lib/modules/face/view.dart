@@ -134,7 +134,15 @@ class FaceCameraView extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
-                  _CameraFrame(state: state, controller: controller),
+                  // Batasi tinggi agar petunjuk di bawah kamera tetap terlihat.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+                      ),
+                      child: _CameraFrame(state: state, controller: controller),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     state.instruction,
@@ -305,8 +313,15 @@ class _CameraFrame extends StatelessWidget {
     final borderColor = state.singleFace && state.lightingEnough
         ? AppColors.success
         : AppColors.warning;
+    // Bingkai mengikuti rasio kamera (portrait) agar gambar utuh: tidak
+    // gepeng dan tidak ter-zoom. Fallback 3:4 sebelum kamera siap.
+    final cameraRatio = controller?.value.isInitialized == true
+        ? controller!.value.aspectRatio
+        : null;
     return AspectRatio(
-      aspectRatio: 3 / 4,
+      aspectRatio: cameraRatio != null && cameraRatio > 0
+          ? 1 / cameraRatio
+          : 3 / 4,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: DecoratedBox(

@@ -48,12 +48,15 @@ class _JahrisAppState extends ConsumerState<JahrisApp>
       auth.markActive();
     } else if (state == AppLifecycleState.resumed) {
       auth.checkIdle().catchError((Object _) {});
+      ref.read(workReminderProvider.notifier).refresh();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    // Aktifkan alarm/notifikasi jadwal kerja (ikut status login).
+    ref.watch(workReminderProvider);
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
 
